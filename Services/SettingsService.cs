@@ -1,3 +1,4 @@
+// SettingsService.cs — надёжное сохранение настроек в JSON (включая публичные поля)
 #nullable enable
 
 using System;
@@ -27,8 +28,12 @@ namespace AuroraPlayer
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true,
-            // Сохраняем совместимость с уже существующими settings.json, где могли записаться NaN/Infinity
+            // ВАЖНО: разрешаем сериализовать обычные поля (без этого пустые {} при отсутствии get; set;)
+            IncludeFields = true,
+            // Сохраняем совместимость с NaN/Infinity в координатах и громкости
             NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+            // Записывает кириллицу обычными буквами («Динамики»), а не кодами \u0414...
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
 
         public static void Save(AppSettings? settings)
@@ -110,5 +115,4 @@ namespace AuroraPlayer
         }
     }
 }
-
 #nullable restore

@@ -11,14 +11,21 @@ namespace AuroraPlayer
 {
     public partial class MainWindow
     {
-        private void SaveSettings()
+        // Защитный флаг, предотвращающий перезапись настроек во время старта
+        private bool _isLoadingSettings = false;
+
+        public void SaveSettings()
         {
+            // Не сохраняем ТОЛЬКО если сейчас идёт сам процесс чтения (LoadSettings)
+            if (_isLoadingSettings)
+                return;
+
             try
             {
                 var gains = new float[5];
                 for (int b = 0; b < 5; b++)
                 {
-                    double g = _eqValues[b];
+                    double g = _eqValues != null && b < _eqValues.Length ? _eqValues[b] : 0;
                     gains[b] = double.IsFinite(g) ? (float)Math.Clamp(g, -12.0, 12.0) : 0f;
                 }
 
@@ -33,7 +40,8 @@ namespace AuroraPlayer
                 }
                 else if (HasReader || (_cachedAudioReader != null && _cachedAudioPath != null))
                 {
-                    double sliderPos = double.IsFinite(ProgressSlider.Value) ? ProgressSlider.Value : 0;
+                    double sliderPos = (ProgressSlider != null && double.IsFinite(ProgressSlider.Value))
+                        ? ProgressSlider.Value : 0;
 
                     double readerPos = HasReader
                         ? Math.Max(0, ReaderCurrentTime.TotalSeconds - _cueStart.TotalSeconds)
@@ -64,13 +72,13 @@ namespace AuroraPlayer
                     $"isPlaying={_isPlaying} audioReader={_audioReader != null} " +
                     $"mfReader={_mfReader != null} cachedReader={_cachedAudioReader != null}");
 
-                // Безопасно получаем геометрию окна (без -32000 при Minimized и без NaN при SizeToContent)
+                // Корректно получаем геометрию окна
                 Rect bounds = WindowState == WindowState.Normal
                     ? new Rect(
                         double.IsFinite(Left) ? Left : 100,
                         double.IsFinite(Top) ? Top : 100,
-                        double.IsFinite(Width) && Width > 0 ? Width : ActualWidth,
-                        double.IsFinite(Height) && Height > 0 ? Height : ActualHeight)
+                        double.IsFinite(ActualWidth) && ActualWidth > 0 ? ActualWidth : (double.IsFinite(Width) ? Width : 800),
+                        double.IsFinite(ActualHeight) && ActualHeight > 0 ? ActualHeight : (double.IsFinite(Height) ? Height : 680))
                     : RestoreBounds;
 
                 double winLeft = double.IsFinite(bounds.Left) ? bounds.Left : 100;
@@ -81,32 +89,14 @@ namespace AuroraPlayer
                     : _miniPlayerWidth;
                 if (!double.IsFinite(miniW) || miniW < 260) miniW = 480;
 
-                double winWidth;
-                double winHeight;
+                double winWidth = _isMini
+                    ? miniW
+                    : (double.IsFinite(bounds.Width) && bounds.Width >= 420 ? bounds.Width : 420);
 
-                if (_isMini)
-                {
-                    winWidth = miniW;
-                    winHeight = double.IsFinite(_fullPlayerHeight) && _fullPlayerHeight >= 300
-                        ? _fullPlayerHeight : 680;
-                }
-                else if (_isPseudoMaximized)
-                {
-                    winWidth = double.IsFinite(_preMaxWidth) && _preMaxWidth >= 420 ? _preMaxWidth : 420;
-                    winHeight = double.IsFinite(_preMaxHeight) && _preMaxHeight >= 300 ? _preMaxHeight : 680;
-                }
-                else
-                {
-                    winWidth = double.IsFinite(bounds.Width) && bounds.Width >= 420 ? bounds.Width : 420;
-                    double h = double.IsFinite(bounds.Height) && bounds.Height >= 300 ? bounds.Height : _fullPlayerHeight;
-                    if (_eqPanelOpen && EqContainer != null && EqContainer.ActualHeight > 1)
-                        h -= EqContainer.ActualHeight;
-                    if (_mixPanelOpen && MixerContainer != null && MixerContainer.ActualHeight > 1)
-                        h -= MixerContainer.ActualHeight;
-                    winHeight = double.IsFinite(h) ? Math.Max(300, h) : 680;
-                }
+                // Сохраняем реальную высоту окна (без сжимающих вычитаний панелей)
+                double winHeight = double.IsFinite(bounds.Height) && bounds.Height >= 300 ? bounds.Height : 680;
 
-                var savedPaths = Playlist.Count > 0
+                var savedPaths = Playlist != null && Playlist.Count > 0
                     ? Playlist.Select(t => t.Path)
                               .Where(p => !string.IsNullOrWhiteSpace(p))
                               .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -126,11 +116,11 @@ namespace AuroraPlayer
                     SurroundWidth = float.IsFinite(_surroundWidth) ? Math.Clamp(_surroundWidth, 0.0f, 1.0f) : 0.5f,
                     EqGains = gains,
                     EqPreset = _currentPreset,
-                    VizMode = _vizSettings.Mode,
-                    VizLeft = double.IsFinite(_vizSettings.Left) ? _vizSettings.Left : 100,
-                    VizTop = double.IsFinite(_vizSettings.Top) ? _vizSettings.Top : 100,
-                    VizWidth = double.IsFinite(_vizSettings.Width) && _vizSettings.Width > 0 ? _vizSettings.Width : 760,
-                    VizHeight = double.IsFinite(_vizSettings.Height) && _vizSettings.Height > 0 ? _vizSettings.Height : 430,
+                    VizMode = _vizSettings?.Mode ?? 0,
+                    VizLeft = _vizSettings != null && double.IsFinite(_vizSettings.Left) ? _vizSettings.Left : 100,
+                    VizTop = _vizSettings != null && double.IsFinite(_vizSettings.Top) ? _vizSettings.Top : 100,
+                    VizWidth = _vizSettings != null && double.IsFinite(_vizSettings.Width) && _vizSettings.Width > 0 ? _vizSettings.Width : 760,
+                    VizHeight = _vizSettings != null && double.IsFinite(_vizSettings.Height) && _vizSettings.Height > 0 ? _vizSettings.Height : 430,
                     MiniPlayerWidth = miniW,
                     MixMode = (int)_mixMode,
                     MixWidth = float.IsFinite(_mixWidth) ? Math.Clamp(_mixWidth, 0.0f, 2.0f) : 1.0f,
@@ -142,6 +132,7 @@ namespace AuroraPlayer
                     IsMini = _isMini,
                     AudioDeviceName = _audioDeviceName,
                 };
+
                 SaveColorsToSettings(s);
                 SettingsService.Save(s);
             }
@@ -154,18 +145,25 @@ namespace AuroraPlayer
 
         private void LoadSettings()
         {
+            _isLoadingSettings = true;
             try
             {
                 var s = SettingsService.Load();
                 if (s == null) return;
 
+                // ── Громкость и эффекты ──────────────────────────────────────
                 _volume = double.IsFinite(s.Volume) ? Math.Clamp(s.Volume, 0.0, 1.0) : 0.75;
                 _surroundEnabled = s.SurroundOn;
                 _surroundWidth = float.IsFinite(s.SurroundWidth) ? Math.Clamp(s.SurroundWidth, 0.0f, 1.0f) : 0.5f;
-                VolumeSlider.Value = Math.Clamp(_volume * 100.0,
-                    VolumeSlider.Minimum, VolumeSlider.Maximum);
+
+                if (VolumeSlider != null)
+                {
+                    VolumeSlider.Value = Math.Clamp(_volume * 100.0, VolumeSlider.Minimum, VolumeSlider.Maximum);
+                }
                 UpdateSurroundButton();
 
+                // ── Эквалайзер ───────────────────────────────────────────────
+                _currentPreset = s.EqPreset;
                 if (s.EqPreset >= 0 && s.EqPreset < EqPresets.Length)
                 {
                     ApplyPreset(s.EqPreset);
@@ -185,9 +183,14 @@ namespace AuroraPlayer
                     UpdateAllPresetChips();
                 }
 
-                if (s.Shuffle) Shuffle_Click(this, new RoutedEventArgs());
-                if (s.Repeat) Repeat_Click(this, new RoutedEventArgs());
+                // ── Режимы воспроизведения ───────────────────────────────────
+                if (s.Shuffle != _shuffle)
+                    Shuffle_Click(this, new RoutedEventArgs());
 
+                if (s.Repeat != _repeat)
+                    Repeat_Click(this, new RoutedEventArgs());
+
+                // ── Визуализатор ─────────────────────────────────────────────
                 _vizSettings = new VisualizerSettings
                 {
                     Mode = s.VizMode,
@@ -200,16 +203,12 @@ namespace AuroraPlayer
                 if (double.IsFinite(s.MiniPlayerWidth) && s.MiniPlayerWidth >= 260)
                     _miniPlayerWidth = s.MiniPlayerWidth;
 
-                // ── Микшер ────────────────────────────────────────────────────
+                // ── Микшер ───────────────────────────────────────────────────
                 _mixMode = Enum.IsDefined(typeof(MixMode), s.MixMode)
                     ? (MixMode)s.MixMode
                     : MixMode.Passthrough;
-                _mixWidth = float.IsFinite(s.MixWidth)
-                    ? Math.Clamp(s.MixWidth, 0.0f, 2.0f)
-                    : 1.0f;
-                _mixLfeWeight = float.IsFinite(s.MixLfeWeight)
-                    ? Math.Clamp(s.MixLfeWeight, 0.0f, 1.0f)
-                    : 0.0f;
+                _mixWidth = float.IsFinite(s.MixWidth) ? Math.Clamp(s.MixWidth, 0.0f, 2.0f) : 1.0f;
+                _mixLfeWeight = float.IsFinite(s.MixLfeWeight) ? Math.Clamp(s.MixLfeWeight, 0.0f, 1.0f) : 0.0f;
 
                 if (_channelMixer != null)
                 {
@@ -219,19 +218,21 @@ namespace AuroraPlayer
                 }
                 BuildMixerPanel();
 
-                // ── Аудио-устройство ──────────────────────────────────────────
+                // ── Аудио-устройство ─────────────────────────────────────────
                 if (!string.IsNullOrWhiteSpace(s.AudioDeviceName))
                 {
                     _audioDeviceName = s.AudioDeviceName;
                     int devNum = AudioOutputEngine.FindDeviceByName(_audioDeviceName);
-                    if (devNum >= 0)
+                    if (devNum >= 0 && _audioOutput != null)
+                    {
                         _audioOutput.SwitchDevice(devNum);
+                    }
                 }
 
-                // ── Цвета темы ────────────────────────────────────────────────
+                // ── Цвета темы ───────────────────────────────────────────────
                 LoadColorsFromSettings(s);
 
-                // ── Позиция и режим окна (с поддержкой мультимонитора) ────────
+                // ── Позиция окна ─────────────────────────────────────────────
                 double vsLeft = SystemParameters.VirtualScreenLeft;
                 double vsTop = SystemParameters.VirtualScreenTop;
                 double vsRight = vsLeft + SystemParameters.VirtualScreenWidth;
@@ -273,23 +274,18 @@ namespace AuroraPlayer
                     }
                 }
 
+                // ── Восстановление треков ────────────────────────────────────
                 int savedIndex = s.LastIndex;
-                double savedPos = double.IsFinite(s.LastPosition) && s.LastPosition > 0
-                    ? s.LastPosition
-                    : 0;
+                double savedPos = double.IsFinite(s.LastPosition) && s.LastPosition > 0 ? s.LastPosition : 0;
+                _lastFolder = s.LastFolder;
 
                 if (!string.IsNullOrEmpty(s.LastFolder) && Directory.Exists(s.LastFolder))
                 {
-                    FfmpegService.AppendDecodeLog(
-                        $"LOAD savedIndex={savedIndex} savedPos={savedPos:F3} folder='{s.LastFolder}'");
-
                     _ = Dispatcher.InvokeAsync(async () =>
                     {
                         try
                         {
                             if (_isClosingHandled) return;
-                            FfmpegService.AppendDecodeLog(
-                                $"LOAD_INVOKE start savedIndex={savedIndex} savedPos={savedPos:F3}");
                             await AddFolderAsync(s.LastFolder,
                                 initialIndex: savedIndex >= 0 ? savedIndex : 0,
                                 initialSeek: savedPos);
@@ -302,9 +298,6 @@ namespace AuroraPlayer
                 }
                 else if (s.SavedPaths != null && s.SavedPaths.Count > 0)
                 {
-                    FfmpegService.AppendDecodeLog(
-                        $"LOAD from SavedPaths count={s.SavedPaths.Count} savedIndex={savedIndex} savedPos={savedPos:F3}");
-
                     _ = Dispatcher.InvokeAsync(() =>
                     {
                         try
@@ -317,7 +310,7 @@ namespace AuroraPlayer
                                     AddTrack(path);
                             }
 
-                            if (Playlist.Count > 0)
+                            if (Playlist != null && Playlist.Count > 0)
                             {
                                 int idx = savedIndex >= 0 && savedIndex < Playlist.Count ? savedIndex : 0;
                                 _sessionRestoreDone = true;
@@ -334,10 +327,12 @@ namespace AuroraPlayer
             catch (Exception ex)
             {
                 Debug.WriteLine($"LoadSettings error: {ex}");
-                FfmpegService.AppendDecodeLog($"LOAD_ERR {ex.Message}");
+            }
+            finally
+            {
+                _isLoadingSettings = false;
             }
         }
     }
 }
-
 #nullable restore
