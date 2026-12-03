@@ -258,6 +258,7 @@ namespace AuroraPlayer
             base.OnMouseWheel(e);
             if (e.Handled) return;
             if (TrackList != null && TrackList.IsMouseOver) return;
+            if (LibraryPanel != null && LibraryPanel.IsMouseOver) return;   // колесо над деревом папок — прокрутка, не громкость
 
             VolumeSlider.Value = Math.Clamp(VolumeSlider.Value + (e.Delta > 0 ? 2 : -2), 0, 100);
             e.Handled = true;

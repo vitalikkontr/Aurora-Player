@@ -5,6 +5,7 @@ using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using NAudio.Vorbis;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -77,10 +78,15 @@ namespace AuroraPlayer
 
         private void LoadTrack(int index, bool autoPlay = true, double seekSeconds = 0)
         {
-            if (index < 0 || index >= Playlist.Count) return;
+            if (index < 0 || index >= PlayingList.Count) return;
             InvalidateAlbumArt(clearSources: false);
 
-            var t = Playlist[index];
+            var t = PlayingList[index];
+
+            // НАШИ НОВЫЕ СТРОЧКИ:
+            TagBitrate.Text = !string.IsNullOrEmpty(t.AudioInfo) ? t.AudioInfo : "-";
+            TagGenre.Text = !string.IsNullOrEmpty(t.Genre) ? t.Genre : "Жанр не указан";
+
             string ext = IOPath.GetExtension(t.Path);
             bool useFfmpegPath = MfOnlyExt.Contains(ext);
             FfmpegService.AppendDecodeLog(
@@ -96,9 +102,9 @@ namespace AuroraPlayer
 
         private void LoadTrackInternal(int index, bool autoPlay, double seekSeconds = 0)
         {
-            if (index < 0 || index >= Playlist.Count) return;
+            if (index < 0 || index >= PlayingList.Count) return;
             _currentIndex = index;
-            var t = Playlist[index];
+            var t = PlayingList[index];
 
             _trackEndHandled = false;
             _isPlaying = false;
@@ -197,9 +203,9 @@ namespace AuroraPlayer
                     if (_isClosingHandled || Volatile.Read(ref _playSession) != capturedSession)
                         return;
 
-                    if (Playlist.Count > 1)
+                    if (PlayingList.Count > 1)
                     {
-                        int next = (failedIndex + 1) % Playlist.Count;
+                        int next = (failedIndex + 1) % PlayingList.Count;
                         if (next != failedIndex) LoadTrack(next, autoPlay);
                     }
                 }), DispatcherPriority.Background);
@@ -210,8 +216,8 @@ namespace AuroraPlayer
 
         private void LoadTrackAsync(int index, bool autoPlay, double seekSeconds = 0)
         {
-            if (index < 0 || index >= Playlist.Count) return;
-            var t = Playlist[index];
+            if (index < 0 || index >= PlayingList.Count) return;
+            var t = PlayingList[index];
 
             _trackEndHandled = false;
             _isPlaying = false;
@@ -424,15 +430,15 @@ namespace AuroraPlayer
                         if (_isClosingHandled || Volatile.Read(ref _playSession) != capturedSession)
                             return;
 
-                        if (Playlist.Count > 1)
+                        if (PlayingList.Count > 1)
                         {
-                            int nx = (index + 1) % Playlist.Count;
+                            int nx = (index + 1) % PlayingList.Count;
                             if (nx != index) LoadTrack(nx, autoPlay);
                         }
                         return;
                     }
 
-                    if (index < 0 || index >= Playlist.Count)
+                    if (index < 0 || index >= PlayingList.Count)
                     {
                         ffStream?.Dispose();
                         ringStream?.Dispose();
@@ -620,14 +626,21 @@ namespace AuroraPlayer
                 CurrentTime.Text = "0:00";
             }
 
-            _isProgrammaticSelection = true;
-            TrackList.SelectedIndex = index;
-            TrackList.ScrollIntoView(t);
-            _isProgrammaticSelection = false;
+            UpdatePlayingTabMarker();
+
+            // Подсвечиваем трек в списке, только если открыта вкладка, из которой он играет
+            if (IsViewingPlaying)
+            {
+                _isProgrammaticSelection = true;
+                TrackList.SelectedIndex = index;
+                TrackList.ScrollIntoView(t);
+                _isProgrammaticSelection = false;
+            }
 
             SongTitle.Text = t.Title; SongArtist.Text = t.Artist;
             MiniTitle.Text = t.Title; MiniArtist.Text = t.Artist;
-            TagBitrate.Text = t.Format; FormatBadge.Text = t.Format;
+            TagBitrate.Text = !string.IsNullOrEmpty(t.AudioInfo) ? t.AudioInfo : t.Format;
+            FormatBadge.Text = t.Format;
             UpdateChannelInfo();
 
             // Загрузка обложки в фоне
@@ -660,8 +673,8 @@ namespace AuroraPlayer
                 {
                     if (_isClosingHandled) return;
                     if (capturedArtSession != _albumArtSession) return;
-                    if (_currentIndex < 0 || _currentIndex >= Playlist.Count) return;
-                    if (!Playlist[_currentIndex].Path.Equals(artPath, StringComparison.OrdinalIgnoreCase)) return;
+                    if (_currentIndex < 0 || _currentIndex >= PlayingList.Count) return;
+                    if (!PlayingList[_currentIndex].Path.Equals(artPath, StringComparison.OrdinalIgnoreCase)) return;
 
                     if (img != null)
                     {
@@ -714,7 +727,7 @@ namespace AuroraPlayer
         {
             if (_currentIndex < 0)
             {
-                if (Playlist.Count > 0) LoadTrack(0);
+                if (PlayingList.Count > 0) LoadTrack(0);
                 return;
             }
 
@@ -728,9 +741,9 @@ namespace AuroraPlayer
                 if (_pendingSeekOnNextPlay is double pendingSeek &&
                     pendingSeek > 0 &&
                     _currentIndex >= 0 &&
-                    _currentIndex < Playlist.Count)
+                    _currentIndex < PlayingList.Count)
                 {
-                    var currentTrack = Playlist[_currentIndex];
+                    var currentTrack = PlayingList[_currentIndex];
 
                     if (_mfReader is FfmpegDecodeStream oldFfmpeg)
                     {
@@ -768,18 +781,75 @@ namespace AuroraPlayer
             }
         }
 
+        // ─── Режим «по альбомам» ──────────────────────────────────────────────────
+        // Выключен — плейлист играет целиком. Включён — следующий/предыдущий трек, перемешивание и автопереход
+        // выбираются только среди треков той же папки (GroupPath), что и текущий трек.
+
+        /// <summary>Индексы треков, среди которых сейчас выбираем следующий (весь плейлист или текущий альбом).</summary>
+        private List<int> GetPlayableIndices()
+        {
+            var list = PlayingList;
+            var result = new List<int>(list.Count);
+
+            if (_albumMode && _currentIndex >= 0 && _currentIndex < list.Count)
+            {
+                string key = list[_currentIndex].GroupPath;
+                for (int i = 0; i < list.Count; i++)
+                    if (string.Equals(list[i].GroupPath, key, StringComparison.OrdinalIgnoreCase))
+                        result.Add(i);
+            }
+            else
+            {
+                for (int i = 0; i < list.Count; i++) result.Add(i);
+            }
+            return result;
+        }
+
         private int GetNextShuffleIndex()
         {
-            if (Playlist.Count <= 1) return 0;
+            var pool = GetPlayableIndices();
+            if (pool.Count <= 1) return pool.Count == 1 ? pool[0] : 0;
+
             int next = _currentIndex;
             while (next == _currentIndex)
-                next = _rng.Next(Playlist.Count);
+                next = pool[_rng.Next(pool.Count)];
             return next;
+        }
+
+        /// <summary>
+        /// Соседний трек в порядке плейлиста (с учётом режима альбомов). step = +1 / -1.
+        /// wrap — при выходе за край перейти на другой конец; иначе вернуть -1 (конец).
+        /// </summary>
+        private int GetStepIndex(int step, bool wrap)
+        {
+            var pool = GetPlayableIndices();
+            if (pool.Count == 0) return -1;
+
+            int pos = pool.IndexOf(_currentIndex);
+            if (pos < 0) return pool[step > 0 ? 0 : pool.Count - 1];
+
+            int np = pos + step;
+            if (np >= 0 && np < pool.Count) return pool[np];
+            if (!wrap) return -1;
+            return pool[(np % pool.Count + pool.Count) % pool.Count];
+        }
+
+        private void AlbumMode_Click(object s, RoutedEventArgs e) => SetAlbumMode(!_albumMode);
+
+        private void SetAlbumMode(bool on)
+        {
+            _albumMode = on;
+            if (AlbumModeButton == null) return;
+
+            AlbumModeButton.Opacity = on ? 1.0 : 0.4;
+            AlbumModeButton.ToolTip = on
+                ? "Режим: по альбомам (играет текущая папка; повтор — зацикливает альбом). Нажмите — играть всё подряд"
+                : "Режим: всё подряд (нажмите — играть по альбомам, не выходя из папки трека)";
         }
 
         private void Prev_Click(object s, RoutedEventArgs e)
         {
-            if (Playlist.Count == 0) return;
+            if (PlayingList.Count == 0) return;
 
             double relPos = _ffmpegCueSegment != null
                 ? _ffmpegCueSegment.PositionSeconds
@@ -793,15 +863,15 @@ namespace AuroraPlayer
 
             LoadTrack(_shuffle
                 ? GetNextShuffleIndex()
-                : (_currentIndex - 1 + Playlist.Count) % Playlist.Count);
+                : GetStepIndex(-1, wrap: true));
         }
 
         private void Next_Click(object s, RoutedEventArgs e)
         {
-            if (Playlist.Count == 0) return;
+            if (PlayingList.Count == 0) return;
             LoadTrack(_shuffle
                 ? GetNextShuffleIndex()
-                : (_currentIndex + 1) % Playlist.Count);
+                : GetStepIndex(+1, wrap: true));
         }
 
         // ─── Конец трека ─────────────────────────────────────────────────────────
@@ -819,7 +889,7 @@ namespace AuroraPlayer
 
             _trackEndHandled = true;
 
-            if (Playlist.Count == 0)
+            if (PlayingList.Count == 0)
             {
                 SetPlaying(false);
                 return;
@@ -831,9 +901,9 @@ namespace AuroraPlayer
             }
             else
             {
-                int next = _currentIndex + 1;
-                if (next < Playlist.Count) LoadTrack(next);
-                else if (_repeat) LoadTrack(0);
+                // Конец списка (или конец альбома в режиме «по альбомам»): повтор — сначала, иначе стоп
+                int next = GetStepIndex(+1, wrap: _repeat);
+                if (next >= 0) LoadTrack(next);
                 else SetPlaying(false);
             }
         }
@@ -841,6 +911,7 @@ namespace AuroraPlayer
         private void SetPlaying(bool playing)
         {
             _isPlaying = playing;
+            UpdatePlayingTabMarker();
 
             if (PlayIcon != null)
             {

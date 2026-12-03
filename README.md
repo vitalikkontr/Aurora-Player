@@ -7,7 +7,7 @@
 **Современный аудиоплеер для Windows с поддержкой Lossless-форматов, многоканальным микшером, эквалайзером и визуализатором.**
 
 <p>
-  <a href="https://github.com/vitalikkontr/Aurora-Player/releases/latest"><kbd> ⬇️ Скачать v1.4.5.0 </kbd></a>&nbsp;
+  <a href="https://github.com/vitalikkontr/Aurora-Player/releases/latest"><kbd> ⬇️ Скачать v1.6.0.0 </kbd></a>&nbsp;
   <kbd> 🪟 Windows 10 / 11 (x64) </kbd>&nbsp;
   <a href="https://dotnet.microsoft.com/en-us/download/dotnet"><kbd> 🟣 .NET Runtime </kbd></a>&nbsp;
   <kbd> 📄 MIT License </kbd>

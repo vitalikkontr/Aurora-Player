@@ -9,18 +9,24 @@ using NAudio.CoreAudioApi;
 
 namespace AuroraPlayer
 {
-    /// <summary>
-    /// Описание WaveOut-устройства для отображения в UI.
-    /// </summary>
     public sealed class AudioDeviceInfo
     {
-        public int DeviceNumber { get; }   // -1 = системное по умолчанию
+        /// <summary>Номера устройств WASAPI начинаются с этого значения (у WaveOut — индексы 0, 1, 2…, у «по умолчанию» — -1).</summary>
+        public const int WasapiNumberBase = 1000;
+
+        public int DeviceNumber { get; }
         public string Name { get; }
 
-        public AudioDeviceInfo(int deviceNumber, string name)
+        /// <summary>Идентификатор endpoint-устройства Windows. Не null — устройство WASAPI, null — WaveOut (MME).</summary>
+        public string? EndpointId { get; }
+
+        public bool IsWasapi => EndpointId != null;
+
+        public AudioDeviceInfo(int deviceNumber, string name, string? endpointId = null)
         {
             DeviceNumber = deviceNumber;
             Name = name;
+            EndpointId = endpointId;
         }
 
         public override string ToString() => Name;
@@ -93,7 +99,6 @@ namespace AuroraPlayer
                         bool shouldNotify = false;
                         lock (_sync)
                         {
-                            // Игнорируем 0 от уже заменённого источника
                             if (!ReferenceEquals(_source, source))
                                 return 0;
 
@@ -141,24 +146,23 @@ namespace AuroraPlayer
         private readonly WaveFormat _outputFormat;
         private readonly SwappableSampleProvider _router;
         private readonly EventHandler _sourceZeroHandler;
-        private WaveOutEvent? _output;
+        private IWavePlayer? _output;          // WaveOutEvent (MME) или WasapiOut
+        private MMDevice? _outputDevice;       // endpoint, который держит WasapiOut (освобождаем вместе с ним)
         private bool _disposed;
         private volatile bool _manualStop;
         private readonly int _desiredLatencyMs;
 
-        // ── Перечисление устройств ────────────────────────────────────────────────
-
-        /// <summary>
-        /// Возвращает список доступных WaveOut-устройств.
-        /// Первый элемент всегда — «По умолчанию» (DeviceNumber = -1).
-        /// </summary>
         public static IReadOnlyList<AudioDeviceInfo> EnumerateDevices()
         {
             var list = new List<AudioDeviceInfo>
             {
                 new AudioDeviceInfo(-1, "По умолчанию (системное)")
             };
-            int count = WaveOut.DeviceCount;
+
+            int count;
+            try { count = WaveOut.DeviceCount; }
+            catch { return list; }
+
             for (int i = 0; i < count; i++)
             {
                 try
@@ -171,17 +175,48 @@ namespace AuroraPlayer
                 }
                 catch { }
             }
+
+            // WASAPI (общий режим): активные устройства вывода с полными именами, как в Windows
+            try
+            {
+                using var enumerator = new MMDeviceEnumerator();
+                int w = 0;
+                foreach (var dev in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+                {
+                    using (dev)
+                    {
+                        string friendly;
+                        string id;
+                        try
+                        {
+                            friendly = dev.FriendlyName;
+                            id = dev.ID;
+                        }
+                        catch { continue; }
+
+                        if (string.IsNullOrWhiteSpace(friendly))
+                            friendly = $"Устройство #{w}";
+                        list.Add(new AudioDeviceInfo(AudioDeviceInfo.WasapiNumberBase + w, "WASAPI: " + friendly, id));
+                        w++;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Log($"AUDIO enumerate WASAPI FAILED: {ex.GetType().Name}: {ex.Message}");
+            }
+
             return list;
         }
 
-        /// <summary>Находит DeviceNumber по сохранённому имени. Возвращает -1, если не найдено.</summary>
-        public static int FindDeviceByName(string? name)
+        /// <summary>Ищет устройство по сохранённому имени. null — не найдено (или «по умолчанию»).</summary>
+        public static AudioDeviceInfo? FindDevice(string? name)
         {
-            if (string.IsNullOrWhiteSpace(name)) return -1;
+            if (string.IsNullOrWhiteSpace(name)) return null;
             foreach (var d in EnumerateDevices())
                 if (d.DeviceNumber != -1 && string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase))
-                    return d.DeviceNumber;
-            return -1;
+                    return d;
+            return null;
         }
 
         private static (int sampleRate, int channels) DetectOutputFormat(int fallbackSampleRate, int fallbackChannels)
@@ -204,7 +239,6 @@ namespace AuroraPlayer
             }
         }
 
-        /// <summary>Срабатывает, когда источник возвращает 0 естественным образом (не из Stop/StopAndWait).</summary>
         public event EventHandler? TrackEnded;
 
         public PlaybackState PlaybackState
@@ -220,9 +254,8 @@ namespace AuroraPlayer
             }
         }
 
-        /// <param name="deviceNumber">Номер WaveOut-устройства (-1 = системное по умолчанию).</param>
         public AudioOutputEngine(int sampleRate = 48000, int channels = 2,
-                                 int desiredLatencyMs = 200, int deviceNumber = -1)
+                                 int desiredLatencyMs = 200, AudioDeviceInfo? device = null)
         {
             _desiredLatencyMs = Math.Max(20, desiredLatencyMs);
             var detected = DetectOutputFormat(sampleRate, channels);
@@ -236,42 +269,98 @@ namespace AuroraPlayer
             };
             _router.SourceReturnedZero += _sourceZeroHandler;
 
-            _output = InitWaveOutWithFallback(deviceNumber);
+            _output = InitOutputWithFallback(device);
         }
 
-        private WaveOutEvent? InitWaveOutWithFallback(int deviceNumber)
+        private IWavePlayer CreatePlayer(AudioDeviceInfo? device, out MMDevice? mmDevice)
         {
-            WaveOutEvent? output = null;
+            mmDevice = null;
+
+            if (device != null && device.IsWasapi)
+            {
+                using var enumerator = new MMDeviceEnumerator();
+                var dev = enumerator.GetDevice(device.EndpointId!);
+                try
+                {
+                    // Общий режим + событийная синхронизация. Если частота/каналы отличаются от формата устройства,
+                    // WasapiOut сам подключает ресемплер.
+                    var wasapi = new WasapiOut(dev, AudioClientShareMode.Shared, true, Math.Min(_desiredLatencyMs, 100));
+                    mmDevice = dev;
+                    return wasapi;
+                }
+                catch
+                {
+                    try { dev.Dispose(); } catch { }
+                    throw;
+                }
+            }
+
+            return CreateWaveOut(device?.DeviceNumber ?? -1);
+        }
+
+        private void OnPlayerStopped(object? sender, StoppedEventArgs e)
+        {
+            if (e.Exception != null)
+                App.Log($"AUDIO output stopped with error: {e.Exception.GetType().Name}: {e.Exception.Message}");
+        }
+
+        private IWavePlayer? InitOutputWithFallback(AudioDeviceInfo? device)
+        {
+            IWavePlayer? player = null;
+            MMDevice? mm = null;
             try
             {
-                output = CreateWaveOut(deviceNumber);
-                output.Init(_router);
-                return output;
+                player = CreatePlayer(device, out mm);
+                player.PlaybackStopped += OnPlayerStopped;
+                player.Init(_router);
+                _outputDevice = mm;
+                return player;
             }
-            catch
+            catch (Exception ex)
             {
-                try { output?.Dispose(); } catch { }
-                if (deviceNumber != -1)
+                App.Log($"AUDIO init '{device?.Name ?? "default"}' FAILED: {ex.GetType().Name}: {ex.Message}");
+                try { player?.Dispose(); } catch { }
+                try { mm?.Dispose(); } catch { }
+                _outputDevice = null;
+
+                // Не получилось (устройство занято/пропало/WASAPI недоступен) — откат на системное WaveOut
+                if (device != null && device.DeviceNumber != -1)
                 {
+                    WaveOutEvent? fallback = null;
                     try
                     {
-                        var fallback = CreateWaveOut(-1);
+                        fallback = CreateWaveOut(-1);
+                        fallback.PlaybackStopped += OnPlayerStopped;
                         fallback.Init(_router);
                         return fallback;
                     }
-                    catch { }
+                    catch
+                    {
+                        try { fallback?.Dispose(); } catch { }
+                    }
                 }
                 return null;
             }
         }
 
-        // ── Горячая замена устройства ─────────────────────────────────────────────
+        /// <summary>Останавливает и освобождает текущий вывод. Вызывать под _sync.</summary>
+        private void DisposeCurrentOutput()
+        {
+            var output = _output;
+            var device = _outputDevice;
+            _output = null;
+            _outputDevice = null;
 
-        /// <summary>
-        /// Переключает вывод на другое устройство без перезапуска плеера.
-        /// Воспроизведение возобновляется автоматически, если было активно.
-        /// </summary>
-        public void SwitchDevice(int newDeviceNumber)
+            if (output != null)
+            {
+                try { output.Stop(); } catch { }
+                _router.WaitForIdle(500);
+                try { output.Dispose(); } catch { }
+            }
+            try { device?.Dispose(); } catch { }
+        }
+
+        public void SwitchDevice(AudioDeviceInfo? device)
         {
             lock (_sync)
             {
@@ -286,30 +375,41 @@ namespace AuroraPlayer
                 _manualStop = true;
                 try
                 {
-                    if (_output != null)
-                    {
-                        try { _output.Stop(); } catch { }
-                        _router.WaitForIdle(500);
-                        try { _output.Dispose(); } catch { }
-                        _output = null;
-                    }
+                    DisposeCurrentOutput();
 
-                    WaveOutEvent? next = null;
+                    IWavePlayer? next = null;
+                    MMDevice? nextDevice = null;
                     try
                     {
-                        next = CreateWaveOut(newDeviceNumber);
+                        next = CreatePlayer(device, out nextDevice);
+                        next.PlaybackStopped += OnPlayerStopped;
                         next.Init(_router);
                         _output = next;
+                        _outputDevice = nextDevice;
                         next = null;
+                        nextDevice = null;
 
                         if (wasPlaying)
                             _output.Play();
                     }
-                    catch
+                    catch (Exception ex)
                     {
                         try { next?.Dispose(); } catch { }
-                        // Пытаемся восстановить вывод на системное устройство, чтобы движок остался рабочим
-                        _output = InitWaveOutWithFallback(-1);
+                        try { nextDevice?.Dispose(); } catch { }
+                        App.Log($"AUDIO SwitchDevice('{device?.Name ?? "default"}') FAILED: {ex.GetType().Name}: {ex.Message}");
+
+                        DisposeCurrentOutput();
+                        _output = InitOutputWithFallback(null);
+                        if (_output == null)
+                        {
+                            App.Log("AUDIO SwitchDevice: fallback to default device also failed.");
+                            return;
+                        }
+
+                        if (wasPlaying)
+                        {
+                            try { _output.Play(); } catch { }
+                        }
                         throw;
                     }
                 }
@@ -338,6 +438,7 @@ namespace AuroraPlayer
 
         public void Play()
         {
+            _manualStop = false;
             lock (_sync)
             {
                 if (_disposed || _output == null) return;
@@ -387,6 +488,7 @@ namespace AuroraPlayer
                     }
                 }
                 _router.WaitForIdle(500);
+                WaitForWasapiStopped();
             }
             finally
             {
@@ -394,26 +496,37 @@ namespace AuroraPlayer
             }
         }
 
+        // WaveOutEvent.Stop() синхронный, а WasapiOut.Stop() только просит поток остановиться.
+        // Ждём фактической остановки (не дольше ~400 мс), чтобы следующий Play() не столкнулся с завершающимся потоком.
+        private void WaitForWasapiStopped()
+        {
+            IWavePlayer? player;
+            lock (_sync) player = _disposed ? null : _output;
+            if (player is not WasapiOut) return;
+
+            try
+            {
+                for (int i = 0; i < 40 && player.PlaybackState != PlaybackState.Stopped; i++)
+                    Thread.Sleep(10);
+            }
+            catch { }
+        }
+
         private ISampleProvider EnsureOutputFormat(ISampleProvider source)
         {
             ISampleProvider current = source;
 
-            // Сначала приводим число каналов к целевому (до ресэмплинга),
-            // чтобы не тратить CPU на ресэмплинг лишних каналов и не падать в ToStereo() на >2ch.
             if (_outputFormat.Channels == 1)
             {
-                if (current.WaveFormat.Channels > 2)
-                    current = new MultiplexingSampleProvider(new[] { current }, 2);
-
-                if (current.WaveFormat.Channels == 2)
-                    current = current.ToMono(0.5f, 0.5f);
+                if (current.WaveFormat.Channels > 1)
+                    current = new ChannelMixerProvider(current, MixMode.ForceMono);
             }
             else
             {
                 if (current.WaveFormat.Channels == 1)
                     current = new MonoToStereoSampleProvider(current);
                 else if (current.WaveFormat.Channels > 2)
-                    current = new MultiplexingSampleProvider(new[] { current }, 2);
+                    current = new ChannelMixerProvider(current, MixMode.ForceStereo);
             }
 
             if (current.WaveFormat.SampleRate != _outputFormat.SampleRate)
@@ -424,14 +537,17 @@ namespace AuroraPlayer
 
         public void Dispose()
         {
-            WaveOutEvent? output;
+            IWavePlayer? output;
+            MMDevice? outputDevice;
             lock (_sync)
             {
                 if (_disposed) return;
                 _disposed = true;
                 _manualStop = true;
                 output = _output;
+                outputDevice = _outputDevice;
                 _output = null;
+                _outputDevice = null;
             }
 
             _router.SourceReturnedZero -= _sourceZeroHandler;
@@ -443,6 +559,7 @@ namespace AuroraPlayer
                 _router.WaitForIdle(500);
                 try { output.Dispose(); } catch { }
             }
+            try { outputDevice?.Dispose(); } catch { }
 
             _router.DisposeWaitHandle();
             TrackEnded = null;

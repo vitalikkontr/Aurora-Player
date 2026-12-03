@@ -140,7 +140,7 @@ namespace AuroraPlayer
             if (string.IsNullOrWhiteSpace(rawName))
                 return "";
 
-            string candidate = IOPath.Combine(dir, rawName);
+            string candidate = NormalizePath(IOPath.Combine(dir, rawName));
             if (File.Exists(candidate))
                 return candidate;
 
@@ -150,13 +150,24 @@ namespace AuroraPlayer
             {
                 foreach (string ext in PlaylistService.SupportedExt)
                 {
-                    string alt = IOPath.Combine(dir, stem + ext);
+                    string altName = IOPath.GetDirectoryName(rawName) is { Length: > 0 } sub
+                        ? IOPath.Combine(sub, stem + ext)
+                        : stem + ext;
+                    string alt = NormalizePath(IOPath.Combine(dir, altName));
                     if (File.Exists(alt))
                         return alt;
                 }
             }
 
             return candidate;
+        }
+
+        // Пути из CUE бывают с «/», «..» и т.п. — приводим к тому же виду, что отдаёт Directory.Enumerate*,
+        // иначе файл, покрытый CUE, повторно попадает в плейлист целиком.
+        private static string NormalizePath(string p)
+        {
+            try { return IOPath.GetFullPath(p); }
+            catch { return p; }
         }
 
         /// <summary>

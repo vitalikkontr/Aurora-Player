@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Pipes;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -13,7 +14,11 @@ namespace AuroraPlayer
 {
     public partial class App : Application
     {
-        private const string MutexName = "AuroraPlayer_SingleInstance";
+        private static string GetMutexName()
+        {
+            using var proc = Process.GetCurrentProcess();
+            return $"AuroraPlayer_SingleInstance_{proc.SessionId}";
+        }
 
         private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
@@ -35,12 +40,33 @@ namespace AuroraPlayer
 
         protected override void OnStartup(StartupEventArgs e)
         {
-            _mutex = new Mutex(initiallyOwned: true, MutexName, out _ownsMutex);
+            if (e.Args.Length > 0 && e.Args[0].Equals("--unregister-shell", StringComparison.OrdinalIgnoreCase))
+            {
+                try { ShellIntegration.Unregister(); }
+                catch (Exception ex) { Log($"SHELL UNREG ERROR {ex}"); }
+                Shutdown(0);
+                return;
+            }
+
+            _mutex = new Mutex(initiallyOwned: true, GetMutexName(), out _ownsMutex);
+
+            Log($"START owner={_ownsMutex} args=[{string.Join(" | ", e.Args)}]");
 
             if (!_ownsMutex)
             {
-                string arg = e.Args.Length > 0 ? e.Args[0] : "";
-                SendToRunningInstance(arg);
+                string arg = JoinArgs(e.Args);
+                bool sent = string.IsNullOrEmpty(arg) || SendToRunningInstance(arg);
+                Log($"SEND arg=[{arg}] ok={sent}");
+
+                if (!sent)
+                {
+                    MessageBox.Show(
+                        "Не удалось передать путь уже запущенному плееру.\n\n" +
+                        $"{arg}\n\nЗакройте Aurora Player и откройте папку снова. " +
+                        "Если плеер запущен от имени администратора, а Проводник — нет, запускайте плеер обычным образом.",
+                        "Aurora Player", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+
                 _mutex.Dispose();
                 _mutex = null;
                 Shutdown(0);
@@ -49,6 +75,12 @@ namespace AuroraPlayer
 
             base.OnStartup(e);
             StartPipeServer();
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try { ShellIntegration.EnsureRegistered(); }
+                catch (Exception ex) { Log($"SHELL REG ERROR {ex}"); }
+            });
         }
 
         protected override void OnExit(ExitEventArgs e)
@@ -69,9 +101,7 @@ namespace AuroraPlayer
             base.OnExit(e);
         }
 
-        // ─── Отправка пути к уже запущенному плееру ──────────────────────────────
-
-        private static void SendToRunningInstance(string filePath)
+        private static bool SendToRunningInstance(string filePath)
         {
             try
             {
@@ -79,16 +109,48 @@ namespace AuroraPlayer
                     ".",
                     GetPipeName(),
                     PipeDirection.Out,
-                    PipeOptions.CurrentUserOnly);
-                client.Connect(timeout: 2000);
+                    PipeOptions.None);
+                client.Connect(timeout: 3000);
                 using var writer = new StreamWriter(client, Utf8NoBom);
                 writer.WriteLine(filePath);
                 writer.Flush();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log($"SEND ERROR {ex}");
+                return false;
+            }
+        }
+
+        private static string JoinArgs(string[] args)
+        {
+            if (args.Length == 0) return "";
+
+            string first = AuroraPlayer.MainWindow.NormalizeIncomingPath(args[0]);
+            if (!string.IsNullOrEmpty(first) && (Directory.Exists(first) || File.Exists(first)))
+                return first;
+
+            string joined = AuroraPlayer.MainWindow.NormalizeIncomingPath(string.Join(" ", args));
+            if (!string.IsNullOrEmpty(joined) && (Directory.Exists(joined) || File.Exists(joined)))
+                return joined;
+
+            return first;
+        }
+
+        public static void Log(string message)
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AuroraPlayer");
+                Directory.CreateDirectory(dir);
+                string file = Path.Combine(dir, "launch.log");
+                if (File.Exists(file) && new FileInfo(file).Length > 256 * 1024)
+                    File.Delete(file);
+                File.AppendAllText(file, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] pid={Environment.ProcessId} {message}\n");
             }
             catch { }
         }
-
-        // ─── Pipe-сервер в фоновом потоке ────────────────────────────────────────
 
         private void StartPipeServer()
         {
@@ -128,51 +190,71 @@ namespace AuroraPlayer
                     using var reader = new StreamReader(server, Utf8NoBom);
                     string? path = reader.ReadLine();
 
+                    Log($"PIPE received [{path}]");
+
                     if (path != null &&
                         !token.IsCancellationRequested &&
                         !Dispatcher.HasShutdownStarted &&
                         !Dispatcher.HasShutdownFinished)
                     {
-                        Dispatcher.BeginInvoke(new Action(() => OnFileReceivedFromPipe(path)));
+                        try
+                        {
+                            Dispatcher.BeginInvoke(new Action(() => OnFileReceivedFromPipe(path)));
+                        }
+                        catch (Exception ex)
+                        {
+                            Log($"PIPE dispatch error {ex.GetType().Name}: {ex.Message}");
+                        }
                     }
                 }
                 catch (OperationCanceledException)
                 {
                     break;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Log($"PIPE server error {ex.GetType().Name}: {ex.Message}");
                     if (token.WaitHandle.WaitOne(300))
                         break;
                 }
             }
         }
 
-        // ─── Получен путь от второго экземпляра ──────────────────────────────────
-
-        private void OnFileReceivedFromPipe(string path, int retriesLeft = 10)
+        private async void OnFileReceivedFromPipe(string path)
         {
-            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
-                return;
-
-            if (MainWindow is not MainWindow player || !player.IsLoaded)
+            try
             {
-                if (retriesLeft > 0)
+                for (int attempt = 0; attempt < 60; attempt++)
                 {
-                    Dispatcher.BeginInvoke(
-                        new Action(() => OnFileReceivedFromPipe(path, retriesLeft - 1)),
-                        DispatcherPriority.Loaded);
+                    if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+                        return;
+
+                    if (this.MainWindow is AuroraPlayer.MainWindow player && player.IsLoaded)
+                    {
+                        player.RestoreFromTray();
+                        if (player.WindowState == WindowState.Minimized)
+                            player.WindowState = WindowState.Normal;
+                        player.Activate();
+                        player.Focus();
+
+                        if (!string.IsNullOrWhiteSpace(path))
+                        {
+                            Log($"PIPE dispatch -> OpenFromCommandLine [{path}]");
+                            try { player.OpenFromCommandLine(path); }
+                            catch (Exception ex) { Log($"OpenFromCommandLine error {ex}"); }
+                        }
+                        return;
+                    }
+
+                    await Task.Delay(250);
                 }
-                return;
+
+                Log($"PIPE dropped (window never loaded) [{path}]");
             }
-
-            if (player.WindowState == WindowState.Minimized)
-                player.WindowState = WindowState.Normal;
-            player.Activate();
-            player.Focus();
-
-            if (!string.IsNullOrWhiteSpace(path))
-                player.OpenFromCommandLine(path);
+            catch (Exception ex)
+            {
+                Log($"PIPE handler error {ex}");
+            }
         }
     }
 }

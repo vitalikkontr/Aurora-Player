@@ -363,8 +363,8 @@ namespace AuroraPlayer
 
         private void SeekFfmpegAsync(FfmpegDecodeStream oldFfmpeg, double relativeSeconds)
         {
-            var track = _currentIndex >= 0 && _currentIndex < Playlist.Count
-                ? Playlist[_currentIndex] : null;
+            var track = _currentIndex >= 0 && _currentIndex < PlayingList.Count
+                ? PlayingList[_currentIndex] : null;
             string? ffmpeg = FfmpegService.FindFfmpeg();
             if (track == null || ffmpeg == null)
             {

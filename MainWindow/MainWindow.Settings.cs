@@ -2,9 +2,11 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace AuroraPlayer
@@ -14,10 +16,14 @@ namespace AuroraPlayer
         // Защитный флаг, предотвращающий перезапись настроек во время старта
         private bool _isLoadingSettings = false;
 
+        // Идёт асинхронное восстановление вкладок — сохранять сессию в этот момент нельзя
+        // (закрытие окна посреди восстановления затёрло бы сохранённые плейлисты пустыми).
+        private bool _isRestoringTabs = false;
+
         public void SaveSettings()
         {
-            // Не сохраняем ТОЛЬКО если сейчас идёт сам процесс чтения (LoadSettings)
-            if (_isLoadingSettings)
+            // Не сохраняем, пока идёт чтение настроек и восстановление вкладок
+            if (_isLoadingSettings || _isRestoringTabs)
                 return;
 
             try
@@ -67,11 +73,6 @@ namespace AuroraPlayer
 
                 if (!double.IsFinite(pos) || pos < 0) pos = 0;
 
-                FfmpegService.AppendDecodeLog(
-                    $"SAVE pos={pos:F3} source={posSource} index={_currentIndex} " +
-                    $"isPlaying={_isPlaying} audioReader={_audioReader != null} " +
-                    $"mfReader={_mfReader != null} cachedReader={_cachedAudioReader != null}");
-
                 // Корректно получаем геометрию окна
                 Rect bounds = WindowState == WindowState.Normal
                     ? new Rect(
@@ -93,25 +94,37 @@ namespace AuroraPlayer
                     ? miniW
                     : (double.IsFinite(bounds.Width) && bounds.Width >= 420 ? bounds.Width : 420);
 
-                // Сохраняем реальную высоту окна (без сжимающих вычитаний панелей)
                 double winHeight = double.IsFinite(bounds.Height) && bounds.Height >= 300 ? bounds.Height : 680;
 
-                var savedPaths = Playlist != null && Playlist.Count > 0
-                    ? Playlist.Select(t => t.Path)
-                              .Where(p => !string.IsNullOrWhiteSpace(p))
-                              .Distinct(StringComparer.OrdinalIgnoreCase)
-                              .ToList()
+                // Сохраняем все вкладки и их треки
+                var savedTabs = Tabs != null && Tabs.Count > 0
+                    ? Tabs.Select(tab => new SavedTabDto
+                    {
+                        Title = tab.Title,
+                        SourceFolder = tab.SourceFolder,
+                        ShowFolders = tab.ShowFolders,
+                        // Треки целиком (теги + CUE-смещения): раньше сохранялись только пути без дублей,
+                        // и CUE-альбомы после перезапуска превращались в один большой трек,
+                        // а все теги при старте читались заново (при 3–4 тыс. файлов — долгое «зависание»)
+                        Tracks = tab.Tracks?
+                              .Where(t => !string.IsNullOrWhiteSpace(t.Path))
+                              .Select(PlaylistService.ToSaved)
+                              .ToList() ?? new List<SavedTrackDto>()
+                    }).ToList()
                     : null;
 
                 var s = new AppSettings
                 {
                     LastFolder = _lastFolder,
-                    SavedPaths = savedPaths,
+                    SavedTabs = savedTabs,
+                    ActiveTabIndex = Tabs != null && PlayingTabEffective != null ? Tabs.IndexOf(PlayingTabEffective) : 0,
                     LastIndex = _currentIndex,
                     LastPosition = pos,
                     Volume = double.IsFinite(_volume) ? Math.Clamp(_volume, 0.0, 1.0) : 0.75,
                     Shuffle = _shuffle,
                     Repeat = _repeat,
+                    AlbumMode = _albumMode,
+                    MinimizeToTray = _minimizeToTray,
                     SurroundOn = _surroundEnabled,
                     SurroundWidth = float.IsFinite(_surroundWidth) ? Math.Clamp(_surroundWidth, 0.0f, 1.0f) : 0.5f,
                     EqGains = gains,
@@ -143,13 +156,17 @@ namespace AuroraPlayer
             }
         }
 
-        private void LoadSettings()
+        /// <summary>
+        /// Читает настройки. Возвращает задачу восстановления вкладок (завершается, когда плейлисты готовы).
+        /// </summary>
+        private Task LoadSettings()
         {
+            Task restoreTask = Task.CompletedTask;
             _isLoadingSettings = true;
             try
             {
                 var s = SettingsService.Load();
-                if (s == null) return;
+                if (s == null) return Task.CompletedTask;
 
                 // ── Громкость и эффекты ──────────────────────────────────────
                 _volume = double.IsFinite(s.Volume) ? Math.Clamp(s.Volume, 0.0, 1.0) : 0.75;
@@ -190,6 +207,9 @@ namespace AuroraPlayer
                 if (s.Repeat != _repeat)
                     Repeat_Click(this, new RoutedEventArgs());
 
+                SetAlbumMode(s.AlbumMode);
+                SetMinimizeToTray(s.MinimizeToTray);
+
                 // ── Визуализатор ─────────────────────────────────────────────
                 _vizSettings = new VisualizerSettings
                 {
@@ -222,10 +242,10 @@ namespace AuroraPlayer
                 if (!string.IsNullOrWhiteSpace(s.AudioDeviceName))
                 {
                     _audioDeviceName = s.AudioDeviceName;
-                    int devNum = AudioOutputEngine.FindDeviceByName(_audioDeviceName);
-                    if (devNum >= 0 && _audioOutput != null)
+                    var savedDevice = AudioOutputEngine.FindDevice(_audioDeviceName);
+                    if (savedDevice != null && _audioOutput != null)
                     {
-                        _audioOutput.SwitchDevice(devNum);
+                        _audioOutput.SwitchDevice(savedDevice);
                     }
                 }
 
@@ -274,54 +294,20 @@ namespace AuroraPlayer
                     }
                 }
 
-                // ── Восстановление треков ────────────────────────────────────
+                // ── Восстановление вкладок и треков ──────────────────────────
                 int savedIndex = s.LastIndex;
                 double savedPos = double.IsFinite(s.LastPosition) && s.LastPosition > 0 ? s.LastPosition : 0;
                 _lastFolder = s.LastFolder;
 
-                if (!string.IsNullOrEmpty(s.LastFolder) && Directory.Exists(s.LastFolder))
+                if (s.SavedTabs != null && s.SavedTabs.Count > 0)
                 {
-                    _ = Dispatcher.InvokeAsync(async () =>
-                    {
-                        try
-                        {
-                            if (_isClosingHandled) return;
-                            await AddFolderAsync(s.LastFolder,
-                                initialIndex: savedIndex >= 0 ? savedIndex : 0,
-                                initialSeek: savedPos);
-                        }
-                        catch (Exception ex)
-                        {
-                            Debug.WriteLine($"LoadSettings folder restore error: {ex}");
-                        }
-                    });
+                    FfmpegService.AppendDecodeLog($"LOAD from SavedTabs count={s.SavedTabs.Count}");
+                    restoreTask = RestoreTabsAsync(s, savedIndex, savedPos);
                 }
-                else if (s.SavedPaths != null && s.SavedPaths.Count > 0)
+                else if (!string.IsNullOrEmpty(s.LastFolder) && Directory.Exists(s.LastFolder))
                 {
-                    _ = Dispatcher.InvokeAsync(() =>
-                    {
-                        try
-                        {
-                            if (_isClosingHandled) return;
-
-                            foreach (var path in s.SavedPaths)
-                            {
-                                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
-                                    AddTrack(path);
-                            }
-
-                            if (Playlist != null && Playlist.Count > 0)
-                            {
-                                int idx = savedIndex >= 0 && savedIndex < Playlist.Count ? savedIndex : 0;
-                                _sessionRestoreDone = true;
-                                LoadTrack(idx, autoPlay: false, seekSeconds: savedPos);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Debug.WriteLine($"LoadSettings SavedPaths restore error: {ex}");
-                        }
-                    });
+                    // Обратная совместимость для старых настроек с одной папкой
+                    restoreTask = RestoreLastFolderAsync(s.LastFolder, savedIndex, savedPos);
                 }
             }
             catch (Exception ex)
@@ -331,6 +317,118 @@ namespace AuroraPlayer
             finally
             {
                 _isLoadingSettings = false;
+            }
+
+            return restoreTask;
+        }
+
+        private async Task RestoreLastFolderAsync(string folder, int savedIndex, double savedPos)
+        {
+            try
+            {
+                if (_isClosingHandled) return;
+                await AddFolderAsync(folder,
+                    initialIndex: savedIndex >= 0 ? savedIndex : 0,
+                    initialSeek: savedPos);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"LoadSettings folder restore error: {ex}");
+            }
+        }
+
+        /// <summary>
+        /// Восстанавливает вкладки. Проверка файлов и (для старого формата) чтение тегов идут в фоне,
+        /// в интерфейс списки попадают одним Reset на вкладку.
+        /// </summary>
+        private async Task RestoreTabsAsync(AppSettings s, int savedIndex, double savedPos)
+        {
+            _isRestoringTabs = true;
+            try
+            {
+                var saved = s.SavedTabs!;
+                var service = new PlaylistService();
+
+                var built = await Task.Run(() =>
+                {
+                    var result = new List<(string Title, string? Source, List<TrackItem> Items, bool ShowFolders)>();
+                    foreach (var st in saved)
+                    {
+                        var items = new List<TrackItem>();
+
+                        if (st.Tracks != null && st.Tracks.Count > 0)
+                        {
+                            foreach (var d in st.Tracks)
+                            {
+                                if (!string.IsNullOrWhiteSpace(d.Path) && File.Exists(d.Path))
+                                    items.Add(PlaylistService.FromSaved(d, items.Count));
+                            }
+                        }
+                        else if (st.Paths != null)
+                        {
+                            // Старый формат: только пути — теги читаем один раз, при следующем выходе сохранится новый формат
+                            foreach (var path in st.Paths)
+                            {
+                                if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) continue;
+                                try { items.Add(service.BuildTrackItem(path, items.Count)); }
+                                catch (Exception ex) { Debug.WriteLine($"Restore track error ({path}): {ex.Message}"); }
+                            }
+                        }
+
+                        result.Add((st.Title, st.SourceFolder, items, st.ShowFolders));
+                    }
+                    return result;
+                });
+
+                if (_isClosingHandled) return;
+
+                Tabs.Clear();
+                foreach (var (title, source, items, showFolders) in built)
+                {
+                    var tab = new PlaylistTab { Title = title, SourceFolder = source, ShowFolders = showFolders };
+                    tab.Tracks.AddRange(items);
+                    PlaylistService.RefreshGroups(tab.Tracks, tab.ShowFolders);
+                    Tabs.Add(tab);
+                }
+
+                // Если по какой-то причине вкладок нет, создаём дефолтную
+                if (Tabs.Count == 0)
+                    Tabs.Add(new PlaylistTab { Title = "Плейлист 1" });
+
+                int activeIdx = s.ActiveTabIndex >= 0 && s.ActiveTabIndex < Tabs.Count ? s.ActiveTabIndex : 0;
+                ActiveTab = Tabs[activeIdx];
+
+                if (Playlist.Count > 0)
+                {
+                    int idx = savedIndex >= 0 && savedIndex < Playlist.Count ? savedIndex : 0;
+                    _sessionRestoreDone = true;
+                    LoadTrackFromView(idx, autoPlay: false, seekSeconds: savedPos);
+                    RestoreListSelection();
+                }
+                UpdatePlaylistHeader();
+
+                // Обложки сохранённых треков догружаем в фоне — окно уже отзывчиво
+                _ = LoadCoversInBackgroundAsync(Tabs.SelectMany(t => t.Tracks).ToList());
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"LoadSettings SavedTabs restore error: {ex}");
+            }
+            finally
+            {
+                _isRestoringTabs = false;
+            }
+        }
+
+        private async Task LoadCoversInBackgroundAsync(IReadOnlyList<TrackItem> items)
+        {
+            try
+            {
+                await new PlaylistService().LoadMissingCoversAsync(items);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"LoadCovers error: {ex.Message}");
             }
         }
     }

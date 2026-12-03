@@ -16,7 +16,7 @@ namespace AuroraPlayer
         // ══════════════════════════════════════════════════════════════════════════
         // ВЫБОР УСТРОЙСТВА ВЫВОДА ЗВУКА
         //
-        // Кнопка в заголовке окна открывает меню со списком WaveOut-устройств.
+        // Кнопка в заголовке окна открывает меню со списком устройств вывода (WaveOut и WASAPI).
         // Переключение происходит мгновенно без остановки воспроизведения.
         // Выбранное устройство сохраняется в settings.json по имени.
         // ══════════════════════════════════════════════════════════════════════════
@@ -102,6 +102,7 @@ namespace AuroraPlayer
                         string.Equals(d.Name, _audioDeviceName, StringComparison.OrdinalIgnoreCase));
 
                 bool matchedExplicit = false;
+                bool wasapiGroupStarted = false;
 
                 foreach (var device in devices)
                 {
@@ -125,6 +126,14 @@ namespace AuroraPlayer
                     else
                     {
                         isCurrent = false;
+                    }
+
+                    // Устройства WASAPI — отдельной группой под разделителем
+                    if (device.IsWasapi && !wasapiGroupStarted)
+                    {
+                        wasapiGroupStarted = true;
+                        if (menu.Items.Count > 0)
+                            menu.Items.Add(new Separator());
                     }
 
                     var item = new MenuItem
@@ -219,6 +228,7 @@ namespace AuroraPlayer
                     int targetDeviceNumber;
                     string? targetDeviceName;
                     bool hasDuplicateName = false;
+                    AudioDeviceInfo? targetDevice = null;   // null — системное по умолчанию
 
                     if (device.DeviceNumber == -1)
                     {
@@ -228,7 +238,7 @@ namespace AuroraPlayer
                     else
                     {
                         // Повторно опрашиваем устройства в момент клика (защита от сдвига
-                        // индексов WaveOut, если USB/Bluetooth-устройство подключили/отключили).
+                        // индексов устройств, если USB/Bluetooth-устройство подключили/отключили).
                         var freshDevices = AudioOutputEngine.EnumerateDevices()?
                             .Where(d => d != null)
                             .ToList();
@@ -257,6 +267,7 @@ namespace AuroraPlayer
 
                         targetDeviceNumber = resolved.DeviceNumber;
                         targetDeviceName = resolved.Name;
+                        targetDevice = resolved;
                     }
 
                     bool isAlreadyActive = targetDeviceNumber == -1
@@ -272,7 +283,7 @@ namespace AuroraPlayer
                         return;
 
                     // Обновляем состояние только после успешного переключения устройства
-                    audioOutput.SwitchDevice(targetDeviceNumber);
+                    audioOutput.SwitchDevice(targetDevice);
 
                     _audioDeviceName = targetDeviceName;
                     _activeAudioDeviceNumber = targetDeviceNumber;

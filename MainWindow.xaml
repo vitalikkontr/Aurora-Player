@@ -20,8 +20,7 @@
         <local:NullToVisibilityConverter x:Key="NullToVis"/>
         <local:NotNullToVisibilityConverter x:Key="NotNullToVis"/>
 
-
-        <!-- ══ ЦВЕТА ТЕМЫ (DynamicResource — меняются без перезапуска) ══ -->
+        <!-- ══ ЦВЕТА ТЕМЫ ══ -->
         <SolidColorBrush x:Key="Accent1Brush"    Color="#7C6BFF"/>
         <SolidColorBrush x:Key="Accent2Brush"    Color="#FF6BB5"/>
         <SolidColorBrush x:Key="CyanBrush"       Color="#00E5CC"/>
@@ -33,9 +32,6 @@
         <Color           x:Key="Accent2Color">#FF6BB5</Color>
         <Color           x:Key="CyanColor"   >#00E5CC</Color>
 
-        <!-- Градиент заливки слайдера прогресса.
-             ВАЖНО: если SliderGradient создаётся из code-behind (Resources.Add),
-             удалите этот блок или замените Add на Resources["SliderGradient"] = ... -->
         <LinearGradientBrush x:Key="SliderGradient" StartPoint="0,0" EndPoint="1,0">
             <GradientStop Color="#7C6BFF" Offset="0"/>
             <GradientStop Color="#FF6BB5" Offset="1"/>
@@ -121,7 +117,6 @@
             </Setter>
         </Style>
 
-        <!-- Button Base -->
         <Style x:Key="GhostButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -150,7 +145,6 @@
             </Setter>
         </Style>
 
-        <!-- Play Button (full player) -->
         <Style x:Key="PlayButton" TargetType="Button">
             <Setter Property="Width" Value="48"/>
             <Setter Property="Height" Value="48"/>
@@ -188,7 +182,6 @@
             </Setter>
         </Style>
 
-        <!-- Mini Play Button (мини-плеер) -->
         <Style x:Key="MiniPlayButton" TargetType="Button">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
@@ -222,7 +215,6 @@
             </Setter>
         </Style>
 
-        <!-- Slider Style -->
         <Style x:Key="AuroraSlider" TargetType="Slider">
             <Setter Property="Template">
                 <Setter.Value>
@@ -270,7 +262,6 @@
             </Setter>
         </Style>
 
-        <!-- Volume Slider -->
         <Style x:Key="VolumeSlider" TargetType="Slider">
             <Setter Property="Template">
                 <Setter.Value>
@@ -282,9 +273,12 @@
                                     <RepeatButton Command="Slider.DecreaseLarge" Focusable="False" IsTabStop="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="3" CornerRadius="2"
-                                                        Background="{DynamicResource CyanBrush}"
-                                                        Opacity="0.5" VerticalAlignment="Center"/>
+                                                <!-- Область клика — вся высота 14px (раньше только 3px полоски) -->
+                                                <Border Background="Transparent" Height="14">
+                                                    <Border Height="3" CornerRadius="2"
+                                                            Background="{DynamicResource CyanBrush}"
+                                                            Opacity="0.5" VerticalAlignment="Center"/>
+                                                </Border>
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -318,7 +312,6 @@
             </Setter>
         </Style>
 
-        <!-- Track List Item -->
         <Style x:Key="TrackItem" TargetType="ListBoxItem">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -327,11 +320,32 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}"
-                                CornerRadius="10" Margin="0,2">
-                            <ContentPresenter/>
-                        </Border>
+                        <StackPanel>
+                            <!-- Заголовок папки: виден только над первым треком группы (IsGroupStart) -->
+                            <Border x:Name="groupHeader" Tag="GroupHeader" Visibility="Collapsed"
+                                    Margin="{Binding GroupMargin}" Padding="8,10,8,4">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding GroupTitle}" FontFamily="Syne" FontSize="11"
+                                               FontWeight="Bold" Foreground="{DynamicResource Accent2Brush}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="groupParent" Text="{Binding GroupParent}" FontSize="9"
+                                               Foreground="#60A89FFF" TextTrimming="CharacterEllipsis"
+                                               Margin="0,1,0,0"/>
+                                    <Rectangle Height="1" Margin="0,6,0,0" Fill="#14FFFFFF"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                    CornerRadius="10" Margin="0,2">
+                                <ContentPresenter/>
+                            </Border>
+                        </StackPanel>
                         <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsGroupStart}" Value="True">
+                                <Setter TargetName="groupHeader" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding GroupParent}" Value="">
+                                <Setter TargetName="groupParent" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="#12FFFFFF"/>
                             </Trigger>
@@ -343,14 +357,54 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- ─── Библиотека: дерево папок ─────────────────────────────────────────── -->
+        <Style x:Key="LibExpander" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent" Width="16" Height="16">
+                            <Path x:Name="Arrow" Data="M5,3 L11,8 L5,13 Z" Fill="{DynamicResource Accent2BrushDim}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform>
+                                    <RotateTransform Angle="0"/>
+                                </Path.RenderTransform>
+                            </Path>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Arrow" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <RotateTransform Angle="90"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LibTree" TargetType="TreeView">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TreeView">
+                        <ScrollViewer Style="{StaticResource AuroraScrollViewer}" CanContentScroll="False"
+                                      Focusable="False" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsPresenter/>
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
-    <!-- ROOT -->
     <Grid Margin="18,0,18,18">
-        <!-- Shadow (статичная, без BlurEffect) -->
         <Rectangle RadiusX="20" RadiusY="20" Margin="0,6,0,0" Fill="#99000000" Opacity="0.7"/>
 
-        <!-- Outer border -->
         <Border x:Name="MainBorder" CornerRadius="20">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -362,10 +416,7 @@
         <Border CornerRadius="20" ClipToBounds="True">
         <Grid x:Name="RootGrid">
 
-            <!-- BG + декорации (скрываются в мини-режиме) -->
             <Grid x:Name="FullPlayerDecor">
-
-            <!-- Orb 1 -->
             <Ellipse Width="300" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top"
                      Margin="-80,-80,0,0" Opacity="0.15">
                 <Ellipse.Fill>
@@ -375,8 +426,6 @@
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
-
-            <!-- Orb 2 -->
             <Ellipse Width="220" Height="220" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                      Margin="0,0,-50,-50" Opacity="0.12">
                 <Ellipse.Fill>
@@ -386,8 +435,6 @@
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
-
-            <!-- Border glow -->
             <Border CornerRadius="20" BorderThickness="1">
                 <Border.BorderBrush>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -398,22 +445,20 @@
             </Border>
             </Grid>
 
-            <!-- ══════════════════ FULL PLAYER ══════════════════ -->
             <Grid x:Name="FullPlayer" Visibility="Visible">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="48"/>   <!-- 0: titlebar -->
-                    <RowDefinition Height="Auto"/> <!-- 1: top bar -->
-                    <RowDefinition Height="Auto"/> <!-- 2: album + info -->
-                    <RowDefinition Height="36"/>   <!-- 3: visualizer -->
-                    <RowDefinition Height="Auto"/> <!-- 4: progress -->
-                    <RowDefinition Height="Auto"/> <!-- 5: controls -->
-                    <RowDefinition Height="Auto"/> <!-- 6: 3D button -->
-                    <RowDefinition Height="Auto"/> <!-- 7: volume -->
-                    <RowDefinition Height="*"/>    <!-- 8: playlist -->
-                    <RowDefinition Height="12"/>   <!-- 9: resize handle -->
+                    <RowDefinition Height="48"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="36"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="12"/>
                 </Grid.RowDefinitions>
 
-                <!-- TITLE BAR -->
                 <Border Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseDown"
                         CornerRadius="20,20,0,0">
                     <Grid>
@@ -439,7 +484,6 @@
                                 <TextBlock.Effect>
                                     <DropShadowEffect x:Name="LogoGlow" Color="#FFFF2255" BlurRadius="3" ShadowDepth="0" Opacity="0.95"/>
                                 </TextBlock.Effect>
-                                <!-- LogoGlow: лёгкий пульс (2 анимации вместо 5) -->
                                 <TextBlock.Triggers>
                                     <EventTrigger RoutedEvent="TextBlock.Loaded">
                                         <BeginStoryboard>
@@ -467,13 +511,11 @@
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,12,0">
-                            <!-- Кнопка выбора цветовой темы -->
                             <Button x:Name="ColorThemeBtn" Style="{StaticResource GhostButton}" Width="28" Height="28"
                                     Margin="2,0" ToolTip="Цвета интерфейса" Click="ColorTheme_Click">
                                 <Path x:Name="ThemeIconPath" Data="M12,2 C6.48,2 2,6.48 2,12 C2,17.52 6.48,22 12,22 C12.55,22 13,21.55 13,21 C13,20.74 12.9,20.51 12.74,20.33 C12.59,20.16 12.5,19.94 12.5,19.69 C12.5,19.14 12.95,18.69 13.5,18.69 L15.5,18.69 C18.54,18.69 21,16.23 21,13.19 C21,7.14 17.52,2 12,2 Z M6.5,13 C5.67,13 5,12.33 5,11.5 C5,10.67 5.67,10 6.5,10 C7.33,10 8,10.67 8,11.5 C8,12.33 7.33,13 6.5,13 Z M9.5,9 C8.67,9 8,8.33 8,7.5 C8,6.67 8.67,6 9.5,6 C10.33,6 11,6.67 11,7.5 C11,8.33 10.33,9 9.5,9 Z M14.5,9 C13.67,9 13,8.33 13,7.5 C13,6.67 13.67,6 14.5,6 C15.33,6 16,6.67 16,7.5 C16,8.33 15.33,9 14.5,9 Z M17.5,13 C16.67,13 16,12.33 16,11.5 C16,10.67 16.67,10 17.5,10 C18.33,10 19,10.67 19,11.5 C19,12.33 18.33,13 17.5,13 Z"
                                       Fill="{DynamicResource Accent1Brush}" Opacity="0.75"/>
                             </Button>
-                            <!-- Кнопка выбора аудио-устройства -->
                             <Button x:Name="AudioDeviceBtn" Style="{StaticResource GhostButton}" Width="28" Height="28"
                                     Margin="2,0" ToolTip="Устройство вывода" Click="AudioDevice_Click">
                                 <Path x:Name="AudioDevicePath"
@@ -504,41 +546,44 @@
                     </Grid>
                 </Border>
 
-                <!-- TOP BAR -->
                 <Grid Grid.Row="1" Margin="20,0,20,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Background="{DynamicResource Accent1BrushSel}" CornerRadius="12"
-                            BorderBrush="{DynamicResource Accent1BrushDim}" BorderThickness="1" Padding="10,4">
-                        <TextBlock x:Name="FormatBadge" Text="" Foreground="#A89FFF"
-                                   FontFamily="Syne" FontSize="10" FontWeight="Bold"/>
+
+                    <Border Grid.Column="0" Background="{DynamicResource Accent1BrushSel}" CornerRadius="10"
+                    BorderBrush="{DynamicResource Accent1BrushDim}" BorderThickness="1" Padding="10,3"
+                    VerticalAlignment="Center">
+                        <TextBlock x:Name="FormatBadge" Text="-" Foreground="#A89FFF"
+                           FontFamily="Syne" FontSize="10" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
+
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
-                                VerticalAlignment="Center" x:Name="EqPanel">
+                        VerticalAlignment="Center" x:Name="EqPanel">
                         <Rectangle x:Name="Eq1" Width="3" Height="8"  RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent1Brush}" VerticalAlignment="Bottom"/>
                         <Rectangle x:Name="Eq2" Width="3" Height="14" RadiusX="1" RadiusY="1" Margin="1,0" Fill="#9B7FFF" VerticalAlignment="Bottom"/>
                         <Rectangle x:Name="Eq3" Width="3" Height="10" RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent2Brush}" VerticalAlignment="Bottom"/>
                         <Rectangle x:Name="Eq4" Width="3" Height="16" RadiusX="1" RadiusY="1" Margin="1,0" Fill="#FF85C5" VerticalAlignment="Bottom"/>
                         <Rectangle x:Name="Eq5" Width="3" Height="6"  RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent1Brush}" VerticalAlignment="Bottom"/>
                     </StackPanel>
+
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <Button Style="{StaticResource GhostButton}" Width="32" Height="32"
-                                Margin="2,0" ToolTip="Открыть папку" Click="OpenFolder_Click">
+                        Margin="2,0" ToolTip="Открыть папку" Click="OpenFolder_Click">
                             <Path Data="M3,7 Q3,5 5,5 H9.5 L11.5,7 H19 Q21,7 21,9 V17 Q21,19 19,19 H5 Q3,19 3,17 Z"
-                                  Fill="Transparent" Stroke="#70A89FFF" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                          Fill="Transparent" Stroke="#70A89FFF" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                         </Button>
                         <Button Style="{StaticResource GhostButton}" Width="32" Height="32"
-                                Margin="2,0" ToolTip="Добавить файлы" Click="OpenFiles_Click">
+                        Margin="2,0" ToolTip="Добавить файлы" Click="OpenFiles_Click">
                             <Path Data="M12,5 V19 M5,12 H19" Stroke="#70A89FFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                         </Button>
                     </StackPanel>
                     <Border Width="18" Height="26" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
                 </Grid>
 
-                <!-- ALBUM ART + SONG INFO -->
                 <Grid Grid.Row="2" Margin="20,0,20,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="80"/>
@@ -588,16 +633,27 @@
                                 <DropShadowEffect Color="{DynamicResource Accent2Color}" BlurRadius="4" ShadowDepth="0" Opacity="0.35"/>
                             </TextBlock.Effect>
                         </TextBlock>
-                        <StackPanel Orientation="Horizontal">
-                            <Border Background="{DynamicResource CyanBrushDim}" CornerRadius="10" BorderBrush="{DynamicResource CyanBrushDim}"
+                        <Grid Margin="0,0,-24,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{DynamicResource CyanBrushDim}" CornerRadius="10"
+                                    BorderBrush="{DynamicResource CyanBrushDim}"
                                     BorderThickness="1" Padding="8,3" Margin="0,0,6,0">
-                                <TextBlock x:Name="TagGenre" Text="" Foreground="{DynamicResource CyanBrush}" FontSize="10" FontWeight="Normal"/>
+                                <TextBlock x:Name="TagGenre" Text="" Foreground="{DynamicResource CyanBrush}"
+                                           FontSize="10" FontWeight="Normal"
+                                           MaxWidth="110" TextTrimming="CharacterEllipsis"/>
                             </Border>
-                            <Border Background="{DynamicResource Accent2BrushDim}" CornerRadius="10" BorderBrush="{DynamicResource Accent2BrushDim}"
+                            <Border Grid.Column="1" HorizontalAlignment="Left"
+                                    Background="{DynamicResource Accent2BrushDim}" CornerRadius="10"
+                                    BorderBrush="{DynamicResource Accent2BrushDim}"
                                     BorderThickness="1" Padding="8,3">
-                                <TextBlock x:Name="TagBitrate" Text="" Foreground="{DynamicResource Accent2Brush}" FontSize="10" FontWeight="Normal"/>
+                                <local:MarqueeText x:Name="TagBitrate" Text="" ViewportWidth="400" AlwaysScroll="True" Foreground="{DynamicResource Accent2Brush}"
+                                               FontSize="8.5" FontWeight="Normal"
+                                               VerticalAlignment="Center"/>
                             </Border>
-                        </StackPanel>
+                        </Grid>
                     </StackPanel>
 
                     <Button Grid.Column="3" x:Name="HeartBtn" Style="{StaticResource GhostButton}"
@@ -606,10 +662,8 @@
                     </Button>
                 </Grid>
 
-                <!-- VISUALIZER -->
                 <Canvas Grid.Row="3" x:Name="VisualizerCanvas" Margin="20,0,20,0" Height="36" ClipToBounds="True"/>
 
-                <!-- PROGRESS -->
                 <Grid Grid.Row="4" Margin="20,6,20,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -634,7 +688,6 @@
                             Thumb.DragCompleted="ProgressSlider_DragCompleted"/>
                 </Grid>
 
-                <!-- CONTROLS -->
                 <Grid Grid.Row="5" Margin="16,10,16,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition/>
@@ -676,7 +729,6 @@
                     </Button>
                 </Grid>
 
-                <!-- EQ PANEL + 3D SURROUND ROW -->
                 <Grid Grid.Row="6" Margin="16,0,16,2">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -684,7 +736,6 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- EQ Panel (built in code-behind) -->
                     <Border Grid.Row="0" Background="#0C1A1A3E" CornerRadius="12"
                             BorderBrush="{DynamicResource Accent1BrushSel}" BorderThickness="1" Margin="0,0,0,4"
                             MouseLeftButtonDown="EqPanel_MouseDown"
@@ -693,10 +744,8 @@
                         <StackPanel x:Name="EqContainer" Visibility="Collapsed" Margin="8,6,8,6"/>
                     </Border>
 
-                    <!-- Audio control buttons -->
                     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
 
-                        <!-- EQ Toggle -->
                         <Button Style="{StaticResource GhostButton}"
                                 Width="60" Height="28" Margin="0,0,6,0"
                                 Click="EqToggle_Click" ToolTip="Эквалайзер">
@@ -710,7 +759,6 @@
                             </TextBlock>
                         </Button>
 
-                        <!-- 3D Surround -->
                         <Button x:Name="SurroundBtn" Style="{StaticResource GhostButton}"
                                 Width="80" Height="28" Click="Surround_Click" ToolTip="Объёмный звук 3D">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -732,7 +780,6 @@
                             </StackPanel>
                         </Button>
 
-                        <!-- VIZ Button -->
                         <Button x:Name="VizBtn" Style="{StaticResource GhostButton}"
                                 Width="72" Height="28" Margin="6,0,0,0"
                                 Click="VizBtn_Click" ToolTip="Визуализатор">
@@ -753,7 +800,6 @@
                             </StackPanel>
                         </Button>
 
-                        <!-- MIX Button -->
                         <Button x:Name="MixerToggleBtn" Style="{StaticResource GhostButton}"
                                 Width="60" Height="28" Margin="6,0,0,0"
                                 Click="MixerToggle_Click" ToolTip="Канальный микшер">
@@ -770,7 +816,6 @@
                     </StackPanel>
                     <Border Width="18" Height="26" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
 
-                    <!-- MIX Panel (built in code-behind) -->
                     <StackPanel x:Name="MixerContainer" Grid.Row="2"
                                 Visibility="Collapsed"
                                 Background="#14FFFFFF"
@@ -783,7 +828,6 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- VOLUME -->
                 <Grid Grid.Row="7" Margin="20,0,20,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -796,99 +840,296 @@
                           Width="18" Height="18" Stretch="Uniform" Margin="0,0,10,0"
                           Cursor="Hand" MouseLeftButtonDown="VolumeIcon_Click"/>
                     <Slider Grid.Column="1" x:Name="VolumeSlider" Style="{StaticResource VolumeSlider}"
-                            Minimum="0" Maximum="100" Value="75" ValueChanged="Volume_Changed"/>
+                            Minimum="0" Maximum="100" Value="75" ValueChanged="Volume_Changed"
+                            IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5"/>
                     <TextBlock Grid.Column="2" x:Name="VolumeText" Text="75%" Foreground="#50FFFFFF"
                                FontSize="11" FontFamily="DM Sans" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                 </Grid>
 
-                <!-- PLAYLIST -->
                 <Border Grid.Row="8" Margin="0,0,0,0" BorderThickness="0,1,0,0" BorderBrush="#0DFFFFFF">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="20,10,20,6">
+
+                        <Grid Grid.Row="0" Margin="16,8,16,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <ScrollViewer x:Name="TabsScroll" Grid.Column="0"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                          PreviewMouseWheel="TabsScroll_PreviewMouseWheel">
+                                <ItemsControl x:Name="TabsItemsControl" ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=Window}}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <!-- ✚ DnD: добавили AllowDrop/DragOver/Drop -->
+                                            <Border CornerRadius="6" Margin="0,0,4,0" Padding="8,3"
+                                                    Background="{DynamicResource Accent1BrushDim}"
+                                                    BorderBrush="{DynamicResource Accent1BrushSel}" BorderThickness="1"
+                                                    AllowDrop="True"
+                                                    DragOver="TabItem_DragOver"
+                                                    Drop="TabItem_Drop">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <!-- Значок звука: музыка играет из этой вкладки (приглушён на паузе) -->
+                                                    <Path x:Name="TabSoundIcon" Visibility="Collapsed" Width="10" Height="10" Stretch="Uniform"
+                                                          Margin="0,0,5,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                                          Data="M3,9 L3,15 L7,15 L12,20 L12,4 L7,9 Z M15.5,9.5 C16.7,10.8 16.7,13.2 15.5,14.5 M18,7 C20.4,9.6 20.4,14.4 18,17"
+                                                          Fill="{DynamicResource CyanBrush}" Stroke="{DynamicResource CyanBrush}"
+                                                          StrokeThickness="1.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                          ToolTip="Из этой вкладки играет музыка"/>
+                                                    <Grid>
+                                                        <Button x:Name="TabTitleBtn" Content="{Binding Title}"
+                                                                Style="{StaticResource GhostButton}"
+                                                                Foreground="#C0B8FF" FontSize="10"
+                                                                Click="Tab_Click" Tag="{Binding}"
+                                                                ToolTip="Двойной клик — переименовать"
+                                                                PreviewMouseLeftButtonDown="TabTitle_PreviewMouseLeftButtonDown"/>
+                                                        <TextBox x:Name="TabEditBox" Visibility="Collapsed"
+                                                                 Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                                 MinWidth="60" MaxLength="30"
+                                                                 Background="Transparent" BorderThickness="0"
+                                                                 Foreground="White" CaretBrush="White"
+                                                                 FontSize="10" VerticalContentAlignment="Center"
+                                                                 IsVisibleChanged="TabEditBox_IsVisibleChanged"
+                                                                 LostFocus="TabEditBox_LostFocus"
+                                                                 KeyDown="TabEditBox_KeyDown"/>
+                                                    </Grid>
+                                                    <Button Content="✕" Style="{StaticResource GhostButton}"
+                                                            Width="14" Height="14" FontSize="8" Foreground="#80FFFFFF"
+                                                            Click="CloseTab_Click" Tag="{Binding}" Margin="4,0,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsPlayingSource}" Value="True">
+                                                    <Setter TargetName="TabSoundIcon" Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsSourcePaused}" Value="True">
+                                                    <Setter TargetName="TabSoundIcon" Property="Opacity" Value="0.4"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                    <Setter TargetName="TabTitleBtn" Property="Visibility" Value="Collapsed"/>
+                                                    <Setter TargetName="TabEditBox" Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <Button Grid.Column="1" Content="+" Style="{StaticResource GhostButton}"
+                            Width="26" Height="26" FontSize="20" Foreground="{DynamicResource CyanBrush}"
+                            ToolTip="Новая вкладка" Click="AddTab_Click" Margin="4,0,0,0"/>
+                        </Grid>
+
+                        <Grid Grid.Row="1" Margin="20,6,20,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" x:Name="PlaylistHeader" Text=""
-                                       Foreground="#40A89FFF" FontFamily="Syne" FontSize="10" FontWeight="Bold"
-                                       VerticalAlignment="Center"/>
-                            <Button Grid.Column="1" Style="{StaticResource GhostButton}"
-                                    Width="26" Height="26" Click="ClearPlaylist_Click" ToolTip="Очистить">
-                                <Path Data="M18,6 L6,18 M6,6 L18,18" Stroke="{DynamicResource Accent2BrushDim}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Button>
+                               Foreground="#40A89FFF" FontFamily="Syne" FontSize="10" FontWeight="Bold"
+                               VerticalAlignment="Center"/>
+                            <!-- Полоса прогресса загрузки плейлиста (видна только во время сканирования) -->
+                            <ProgressBar x:Name="ScanProgress" Grid.Column="0" Grid.ColumnSpan="2"
+                                         Height="3" VerticalAlignment="Bottom" Margin="0,0,0,-4"
+                                         BorderThickness="0" Background="#18FFFFFF"
+                                         Foreground="{DynamicResource CyanBrush}"
+                                         Minimum="0" Maximum="1" IsIndeterminate="True"
+                                         Visibility="Collapsed" IsHitTestVisible="False"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button x:Name="AlbumModeButton" Style="{StaticResource GhostButton}"
+                                        Width="26" Height="26" Click="AlbumMode_Click" Margin="0,0,2,0" Opacity="0.4"
+                                        ToolTip="Режим: всё подряд (нажмите — играть по альбомам, не выходя из папки трека)">
+                                    <Path Data="M4,8 L4,18 L16,18 L16,8 Z M7,5 L19,5 L19,15 M12,13 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+                                          Stroke="{DynamicResource Accent2BrushDim}" StrokeThickness="1.4" StrokeLineJoin="Round"/>
+                                </Button>
+                                <Button x:Name="LibraryButton" Style="{StaticResource GhostButton}"
+                                        Width="26" Height="26" Click="LibraryToggle_Click" Margin="0,0,2,0" Opacity="0.6"
+                                        ToolTip="Библиотека: дерево папок (клик — перейти, двойной клик — подготовить на паузе)">
+                                    <Path Data="M5,6 L5,18 M5,9 L10,9 M5,16 L10,16 M10,7 L19,7 L19,11 L10,11 Z M10,14 L19,14 L19,18 L10,18 Z"
+                                          Stroke="{DynamicResource Accent2BrushDim}" StrokeThickness="1.4" StrokeLineJoin="Round"/>
+                                </Button>
+                                <Button x:Name="FoldersButton" Style="{StaticResource GhostButton}"
+                                        Width="26" Height="26" Click="FoldersToggle_Click" Margin="0,0,2,0"
+                                        ToolTip="Структура папок: показана (нажмите, чтобы скрыть заголовки)">
+                                    <Path Data="M4,7 L10,7 L12,9 L20,9 L20,18 L4,18 Z" Stroke="{DynamicResource Accent2BrushDim}"
+                                          StrokeThickness="1.4" StrokeLineJoin="Round"/>
+                                </Button>
+                                <Button Style="{StaticResource GhostButton}"
+                                        Width="26" Height="26" Click="ClearPlaylist_Click" ToolTip="Очистить">
+                                    <Path Data="M18,6 L6,18 M6,6 L18,18" Stroke="{DynamicResource Accent2BrushDim}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Button>
+                            </StackPanel>
                         </Grid>
-                        <ListBox Grid.Row="1" x:Name="TrackList"
-                                 Background="Transparent" BorderThickness="0"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 ItemContainerStyle="{StaticResource TrackItem}"
-                                 SelectionChanged="TrackList_SelectionChanged"
-                                 MouseDoubleClick="TrackList_DoubleClick"
-                                 PreviewMouseLeftButtonDown="TrackList_PreviewMouseLeftButtonDown"
-                                 Margin="12,0,12,0">
-                            <ListBox.Template>
-                                <ControlTemplate TargetType="ListBox">
-                                    <ScrollViewer Style="{StaticResource AuroraScrollViewer}">
-                                        <ItemsPresenter/>
-                                    </ScrollViewer>
-                                </ControlTemplate>
-                            </ListBox.Template>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="8,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="28"/>
-                                            <ColumnDefinition Width="38"/>
-                                            <ColumnDefinition/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding Index}" Foreground="#40FFFFFF"
-                                                   FontSize="12" FontFamily="DM Sans" VerticalAlignment="Center"
-                                                   HorizontalAlignment="Center"/>
-                                        <Border Grid.Column="1" Width="34" Height="34" CornerRadius="8" Margin="0,0,10,0">
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="{Binding Color1, Converter={StaticResource StrToColor}}" Offset="0"/>
-                                                    <GradientStop Color="{Binding Color2, Converter={StaticResource StrToColor}}" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                            <Grid>
-                                                <!-- Заглушка — видна когда нет обложки -->
-                                                <TextBlock Text="♪" FontSize="16" HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center" Foreground="#40FFFFFF"
-                                                           Visibility="{Binding CoverImage, Converter={StaticResource NullToVis}}"/>
-                                                <!-- Обложка из тегов -->
-                                                <Image Source="{Binding CoverImage}" Stretch="UniformToFill"
-                                                       Visibility="{Binding CoverImage, Converter={StaticResource NotNullToVis}}"
-                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
-                                            </Grid>
-                                        </Border>
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" Foreground="White" FontSize="13"
-                                                       FontWeight="Normal" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Artist}" Foreground="#50FFFFFF"
-                                                       FontSize="11" TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                        <Border Grid.Column="3" Background="#0AFFFFFF" CornerRadius="4"
-                                                Padding="5,2" Margin="6,0">
-                                            <TextBlock Text="{Binding Format}" Foreground="#50FFFFFF" FontSize="9" FontWeight="Normal"/>
-                                        </Border>
-                                        <TextBlock Grid.Column="4" Text="{Binding Duration}" Foreground="#50FFFFFF"
-                                                   FontSize="11" FontFamily="DM Sans" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+
+                        <!-- ✚ DnD: Grid с почти невидимым фоном (alpha=1): в окне с AllowsTransparency полностью прозрачные пиксели пропускают drop «сквозь» окно -->
+                        <Grid Grid.Row="2" AllowDrop="True" Background="#01000000"
+                              DragOver="PlaylistArea_DragOver"
+                              Drop="PlaylistArea_Drop">
+                            <Grid.RowDefinitions>
+                                <RowDefinition x:Name="LibraryRow" Height="0"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Библиотека: дерево папок активного плейлиста (открывается кнопкой в шапке списка) -->
+                            <Border x:Name="LibraryPanel" Grid.Row="0" Visibility="Collapsed" CornerRadius="12"
+                                    Background="#10FFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" Padding="4">
+                                <Grid>
+                                    <TextBlock x:Name="LibraryEmpty" Text="Папок пока нет — добавьте папку с музыкой"
+                                               Foreground="#50FFFFFF" FontSize="11" TextWrapping="Wrap"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               TextAlignment="Center" Visibility="Collapsed"/>
+                                    <TreeView x:Name="LibraryTree" Style="{StaticResource LibTree}"
+                                              TreeViewItem.Expanded="LibraryTree_ExpandChanged"
+                                              TreeViewItem.Collapsed="LibraryTree_ExpandChanged">
+                                        <TreeView.Resources>
+                                            <Style TargetType="TreeViewItem">
+                                                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                                <Setter Property="Padding" Value="0"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="TreeViewItem">
+                                                            <StackPanel>
+                                                                <Border x:Name="Bd" CornerRadius="6" Background="Transparent" Padding="2,3">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="16"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <ToggleButton x:Name="Expander" Style="{StaticResource LibExpander}"
+                                                                                      ClickMode="Press"
+                                                                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"/>
+                                                                        <ContentPresenter Grid.Column="1" ContentSource="Header"/>
+                                                                    </Grid>
+                                                                </Border>
+                                                                <ItemsPresenter x:Name="ItemsHost" Margin="14,0,0,0" Visibility="Collapsed"/>
+                                                            </StackPanel>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsExpanded" Value="True">
+                                                                    <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible"/>
+                                                                </Trigger>
+                                                                <Trigger Property="HasItems" Value="False">
+                                                                    <Setter TargetName="Expander" Property="Visibility" Value="Hidden"/>
+                                                                </Trigger>
+                                                                <Trigger Property="IsSelected" Value="True">
+                                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Accent1BrushSel}"/>
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </TreeView.Resources>
+                                        <TreeView.ItemTemplate>
+                                            <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                                <Border Background="Transparent" Padding="2,1" Cursor="Hand"
+                                                        MouseLeftButtonDown="LibraryNode_MouseDown">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Name}" Foreground="White" FontSize="12"
+                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding TrackCount}" Foreground="#50FFFFFF"
+                                                                   FontSize="10" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </Border>
+                                            </HierarchicalDataTemplate>
+                                        </TreeView.ItemTemplate>
+                                    </TreeView>
+                                </Grid>
+                            </Border>
+
+                            <GridSplitter x:Name="LibrarySplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Center" Background="Transparent" Cursor="SizeNS"
+                                          ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                                          DragCompleted="LibrarySplitter_DragCompleted"
+                                          Visibility="Collapsed"/>
+                            <ListBox x:Name="TrackList" Grid.Row="2"
+                     Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.CanContentScroll="True"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.ScrollUnit="Pixel"
+                     ItemContainerStyle="{StaticResource TrackItem}"
+                     SelectionChanged="TrackList_SelectionChanged"
+                     MouseDoubleClick="TrackList_DoubleClick"
+                     PreviewMouseLeftButtonDown="TrackList_PreviewMouseLeftButtonDown"
+                     AllowDrop="True"
+                     DragEnter="TrackList_DragEnter"
+                     DragOver="TrackList_DragOver"
+                     DragLeave="TrackList_DragLeave"
+                     Drop="TrackList_Drop"
+                     Margin="12,0,12,0">
+                                <ListBox.Template>
+                                    <ControlTemplate TargetType="ListBox">
+                                        <ScrollViewer Style="{StaticResource AuroraScrollViewer}" CanContentScroll="True">
+                                            <ItemsPresenter/>
+                                        </ScrollViewer>
+                                    </ControlTemplate>
+                                </ListBox.Template>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="8,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28"/>
+                                                <ColumnDefinition Width="38"/>
+                                                <ColumnDefinition/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Index}" Foreground="#40FFFFFF"
+                                               FontSize="12" FontFamily="DM Sans" VerticalAlignment="Center"
+                                               HorizontalAlignment="Center"/>
+                                            <Border Grid.Column="1" Width="34" Height="34" CornerRadius="8" Margin="0,0,10,0">
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="{Binding Color1, Converter={StaticResource StrToColor}}" Offset="0"/>
+                                                        <GradientStop Color="{Binding Color2, Converter={StaticResource StrToColor}}" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                                <Grid>
+                                                    <TextBlock Text="♪" FontSize="16" HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center" Foreground="#40FFFFFF"
+                                                               Visibility="{Binding CoverImage, Converter={StaticResource NullToVis}}"/>
+                                                    <Image Source="{Binding CoverImage}" Stretch="UniformToFill"
+                                                           Visibility="{Binding CoverImage, Converter={StaticResource NotNullToVis}}"
+                                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" Foreground="White" FontSize="13"
+                                                           FontWeight="Normal" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Artist}" Foreground="#50FFFFFF"
+                                                           FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <Border Grid.Column="3" Background="#0AFFFFFF" CornerRadius="4"
+                                                    Padding="5,2" Margin="6,0">
+                                                <TextBlock Text="{Binding Format}" Foreground="#50FFFFFF" FontSize="9" FontWeight="Normal"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="4" Text="{Binding Duration}" Foreground="#50FFFFFF"
+                                                       FontSize="11" FontFamily="DM Sans" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
 
                     </Grid>
                 </Border>
 
-                <!-- RESIZE HANDLE — вынесена за пределы плейлиста чтобы всегда быть видимой -->
                 <Border Grid.Row="9" Height="14" Background="#08FFFFFF" Cursor="SizeNS"
                         MouseLeftButtonDown="PlaylistResize_MouseDown"
                         MouseMove="PlaylistResize_MouseMove"
@@ -913,35 +1154,24 @@
                 <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
-                    <!-- progress strip -->
                     <RowDefinition Height="3"/>
                 </Grid.RowDefinitions>
 
-                <!-- Main row -->
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
-                        <!-- drag handle -->
                         <ColumnDefinition Width="10"/>
-                        <!-- album art -->
                         <ColumnDefinition Width="34"/>
-                        <!-- title/artist — stretches -->
                         <ColumnDefinition Width="*"/>
-                        <!-- time -->
                         <ColumnDefinition Width="Auto"/>
-                        <!-- controls -->
                         <ColumnDefinition Width="Auto"/>
-                        <!-- utility buttons -->
                         <ColumnDefinition Width="Auto"/>
-                        <!-- resize grip -->
                         <ColumnDefinition Width="8"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Full drag zone (behind everything) -->
                     <Border Grid.Column="0" Grid.ColumnSpan="6"
                             Background="Transparent"
                             MouseLeftButtonDown="MiniPlayer_DragMove"/>
 
-                    <!-- Drag handle visual -->
                     <Border Grid.Column="0" Width="10" VerticalAlignment="Stretch"
                             Background="Transparent" Cursor="SizeAll">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -951,7 +1181,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Album art -->
                     <Border Grid.Column="1" Width="28" Height="28" CornerRadius="7" ClipToBounds="True"
                             VerticalAlignment="Center">
                         <Border.Background>
@@ -968,7 +1197,6 @@
                         </Grid>
                     </Border>
 
-                    <!-- Title + Artist fills all spare space -->
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,4,0">
                         <TextBlock x:Name="MiniTitle" Text="Aurora Player"
                                    FontFamily="Syne" FontSize="10" FontWeight="Bold"
@@ -992,15 +1220,11 @@
                         </TextBlock>
                     </StackPanel>
 
-                    <!-- Time display -->
                     <TextBlock Grid.Column="3" x:Name="MiniTime" Text="0:00"
                                Foreground="#40FFFFFF" FontFamily="DM Sans" FontSize="10"
                                VerticalAlignment="Center" Margin="0,0,8,0"/>
 
-                    <!-- Controls: Prev | Play/Pause | Next -->
                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-
-                        <!-- Prev -->
                         <Button Style="{StaticResource GhostButton}" Width="24" Height="24"
                                 Click="Prev_Click" ToolTip="Назад">
                             <Canvas Width="16" Height="16">
@@ -1010,17 +1234,13 @@
                             </Canvas>
                         </Button>
 
-                        <!-- Play / Pause -->
                         <Button Style="{StaticResource MiniPlayButton}"
                                 Click="PlayPause_Click" ToolTip="Воспроизвести / Пауза">
-                            <!-- MiniPlayIcon is a Canvas; code-behind draws triangle or pause bars -->
                             <Canvas x:Name="MiniPlayIcon" Width="16" Height="16">
-                                <!-- default: triangle play -->
                                 <Polygon Points="4,2 14,8 4,14" Fill="White"/>
                             </Canvas>
                         </Button>
 
-                        <!-- Next -->
                         <Button Style="{StaticResource GhostButton}" Width="24" Height="24"
                                 Click="Next_Click" ToolTip="Вперёд">
                             <Canvas Width="16" Height="16">
@@ -1032,10 +1252,7 @@
                     </StackPanel>
                     <Border Width="18" Height="22" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
 
-                    <!-- Utility: expand | close/hide -->
                     <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
-
-                        <!-- Прилипнуть влево -->
                         <Button Style="{StaticResource GhostButton}" Width="22" Height="22"
                                 Visibility="Collapsed" Click="SideDockLeft_Click" ToolTip="прикрепить к левому краю">
                             <Path Data="M4,4 L4,20 M8,8 L4,12 L8,16"
@@ -1043,7 +1260,6 @@
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
                         </Button>
 
-                        <!-- Развернуть -->
                         <Button Style="{StaticResource GhostButton}" Width="26" Height="22"
                                 Click="MiniMode_Click" ToolTip="Развернуть">
                             <Viewbox Width="14" Height="12" Stretch="Uniform">
@@ -1054,7 +1270,6 @@
                             </Viewbox>
                         </Button>
 
-                        <!-- Прилипнуть вправо -->
                         <Button Style="{StaticResource GhostButton}" Width="22" Height="22"
                                 Visibility="Collapsed" Click="SideDockRight_Click" ToolTip="прикрепить к правому краю">
                             <Path Data="M18,4 L18,20 M14,8 L18,12 L14,16"
@@ -1062,7 +1277,6 @@
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
                         </Button>
 
-                        <!-- Закрыть / спрятать в бок -->
                         <Button Style="{StaticResource GhostButton}" Width="26" Height="22"
                                 Click="MiniClose_Click" ToolTip="Спрятать / Закрыть">
                             <Viewbox Width="10" Height="10" Stretch="Uniform">
@@ -1074,7 +1288,6 @@
                     </StackPanel>
                     <Border Width="18" Height="22" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
 
-                    <!-- Схватить для ресайза (правый край) -->
                     <Border Grid.Column="6" Width="8" Background="Transparent" Cursor="SizeWE"
                             MouseLeftButtonDown="MiniResizeGrip_MouseDown"
                             MouseMove="MiniResizeGrip_MouseMove"
@@ -1087,7 +1300,6 @@
                     </Border>
                 </Grid>
 
-                <!-- Полоса прогресса -->
                 <Grid Grid.Row="1">
                     <Border Background="#15FFFFFF" CornerRadius="0,0,26,26"/>
                     <Border x:Name="MiniProgressBar" HorizontalAlignment="Left" CornerRadius="0,0,0,26" Width="0">

@@ -54,8 +54,8 @@ namespace AuroraPlayer
         // ─── Состояние ────────────────────────────────────────────────────────────
         private bool _surroundEnabled = false;
         private float _surroundWidth = 0.5f;
-        private bool _isPlaying, _isDraggingSlider, _isMini, _shuffle, _repeat;
-        private bool _liked, _isLoadingFolder, _isProgrammaticSelection;
+        private bool _isPlaying, _isDraggingSlider, _isMini, _shuffle, _repeat, _albumMode;
+        private bool _liked, _isProgrammaticSelection;
         private bool _seekHandledByMouseUp;
         private bool _isMuted;
         private double _volumeBeforeMute = 0.75;
@@ -81,7 +81,88 @@ namespace AuroraPlayer
         private TimeSpan _cueStart = TimeSpan.Zero;
         private TimeSpan _cueEnd = TimeSpan.Zero;
 
-        public ObservableCollection<TrackItem> Playlist { get; } = new();
+        // ─── Вкладки плейлиста ────────────────────────────────────────────────────
+        public ObservableCollection<PlaylistTab> Tabs { get; set; } = new();
+
+        private PlaylistTab? _activeTab;
+        public PlaylistTab? ActiveTab
+        {
+            get => _activeTab;
+            set
+            {
+                if (_activeTab == value) return;
+                var old = _activeTab;
+                _activeTab = value;
+
+                // Если трек уже загружен — музыка продолжает играть из прежней вкладки, пока пользователь
+                // не выберет трек в новой. Если вкладки, откуда играло, больше нет (закрыта) — останавливаем.
+                var playing = _playingTab ?? old;
+                if (_currentIndex >= 0 && playing != null && Tabs.Contains(playing))
+                {
+                    _playingTab = playing;
+                }
+                else
+                {
+                    _playingTab = null;
+                    StopEngine();
+                    SetPlaying(false);
+                    _currentIndex = -1;
+                }
+
+                if (TrackList != null)
+                {
+                    _isProgrammaticSelection = true;
+                    try
+                    {
+                        TrackList.ItemsSource = Playlist;
+                        // Подсветка текущего трека — только если смотрим вкладку, из которой играет музыка
+                        TrackList.SelectedIndex = IsViewingPlaying && _currentIndex >= 0 && _currentIndex < Playlist.Count
+                            ? _currentIndex : -1;
+                    }
+                    finally { _isProgrammaticSelection = false; }
+                }
+                UpdatePlaylistHeader();
+            }
+        }
+
+        /// <summary>
+        /// Активный плейлист (автоматически ссылается на треки текущей вкладки).
+        /// </summary>
+        public RangeObservableCollection<TrackItem> Playlist => ActiveTab?.Tracks ?? _fallbackPlaylist;
+
+        // ─── Вкладка воспроизведения ──────────────────────────────────────────────
+        // Playlist — вкладка, которую пользователь СМОТРИТ. PlayingList — список, из которого ИГРАЕТ музыка
+        // (_currentIndex — индекс именно в нём). null в _playingTab означает «играет активная вкладка».
+        private PlaylistTab? _playingTab;
+
+        /// <summary>Расставляет значок звука: он есть только на заголовке вкладки, из которой играет музыка.</summary>
+        private void UpdatePlayingTabMarker()
+        {
+            if (Tabs == null) return;
+            var source = _currentIndex >= 0 ? PlayingTabEffective : null;
+            foreach (var tab in Tabs)
+            {
+                bool isSource = ReferenceEquals(tab, source);
+                tab.IsPlayingSource = isSource;
+                tab.IsSourcePaused = isSource && !_isPlaying;
+            }
+        }
+
+        private RangeObservableCollection<TrackItem> PlayingList => _playingTab?.Tracks ?? Playlist;
+        private PlaylistTab? PlayingTabEffective => _playingTab ?? _activeTab;
+        private bool IsViewingPlaying => _playingTab == null || ReferenceEquals(_playingTab, _activeTab);
+
+        /// <summary>Запуск трека, выбранного в просматриваемой вкладке: она становится вкладкой воспроизведения.</summary>
+        private void LoadTrackFromView(int index, bool autoPlay = true, double seekSeconds = 0)
+        {
+            _playingTab = null;
+            LoadTrack(index, autoPlay, seekSeconds);
+            UpdatePlayingTabMarker();
+        }
+        private readonly RangeObservableCollection<TrackItem> _fallbackPlaylist = new();
+
+        // Восстановление сохранённых вкладок при старте (путь из командной строки открывается только после него)
+        private Task _startupRestoreTask = Task.CompletedTask;
 
         // ─── Таймеры ──────────────────────────────────────────────────────────────
         private readonly DispatcherTimer _timer = new();
@@ -148,6 +229,12 @@ namespace AuroraPlayer
             ApplyAccentColors();
 
             _vizHeights = new double[VizBarCount];
+
+            // Вкладка по умолчанию (поле, а не свойство — движок ещё не создан)
+            var firstTab = new PlaylistTab { Title = "Плейлист 1" };
+            Tabs.Add(firstTab);
+            _activeTab = firstTab;
+
             TrackList.ItemsSource = Playlist;
 
             _timer.Interval = TimeSpan.FromMilliseconds(250); _timer.Tick += Timer_Tick;
@@ -155,7 +242,7 @@ namespace AuroraPlayer
             _vizTimer.Interval = TimeSpan.FromMilliseconds(50); _vizTimer.Tick += VizTimer_Tick;
 
             _audioOutput = new AudioOutputEngine(
-                deviceNumber: AudioOutputEngine.FindDeviceByName(_audioDeviceName));
+                device: AudioOutputEngine.FindDevice(_audioDeviceName));
             _audioOutput.TrackEnded += OnTrackEnded;
 
             BuildVisualizer();
@@ -171,6 +258,8 @@ namespace AuroraPlayer
 
             AllowDrop = true;
             Drop += Window_Drop;
+            DragOver += Window_DragOver;
+            // Drop на списке, вкладках и области плейлиста — в MainWindow.DragDrop.cs (подключено из XAML)
             UpdatePlaylistHeader();
             LocationChanged += MiniPlayer_TrySnap;
             SizeChanged += MiniPlayer_TrySnap;
@@ -181,12 +270,19 @@ namespace AuroraPlayer
             Loaded += OnLoaded;
             Closing += OnWindowClosing;
             StateChanged += MainWindow_StateChanged;
+            InitTray();
         }
 
         private void OnVolumeSliderDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            VolumeSlider.Value = 75;
-            e.Handled = true;
+            // Сброс на 75% — только двойной клик по самому бегунку. Быстрые клики по полосе
+            // (чтобы выставить громкость) раньше считались «двойным кликом» и отбрасывали на 75%.
+            if (VolumeSlider.Template?.FindName("PART_Track", VolumeSlider) is System.Windows.Controls.Primitives.Track track
+                && track.Thumb != null && track.Thumb.IsMouseOver)
+            {
+                VolumeSlider.Value = 75;
+                e.Handled = true;
+            }
         }
 
         private void OnProgressSliderWheel(object sender, MouseWheelEventArgs e)
@@ -250,33 +346,37 @@ namespace AuroraPlayer
                 _hwndSource?.AddHook(WndProc);
             }
 
-            // Аргументы командной строки
+            // 1) Сначала восстанавливаем сохранённые вкладки и настройки.
+            //    Раньше при запуске с путём («Открыть в плеере») LoadSettings не вызывался вовсе,
+            //    и при выходе пустая сессия затирала все сохранённые плейлисты.
+            try
+            {
+                _startupRestoreTask = LoadSettings();
+                await _startupRestoreTask;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"LoadSettings error: {ex}");
+            }
+
+            // 2) Потом путь из командной строки — в НОВУЮ вкладку, не затирая восстановленные
             try
             {
                 var args = Environment.GetCommandLineArgs();
                 if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
                 {
-                    string arg = args[1];
-                    bool handledArg = false;
+                    string arg = ResolveCommandLinePath(args);
 
-                    if (Directory.Exists(arg))
+                    if (Directory.Exists(arg) || File.Exists(arg))
                     {
-                        await AddFolderAsync(arg);
-                        handledArg = true;
+                        OpenFromCommandLine(arg);
                     }
-                    else if (File.Exists(arg))
+                    else
                     {
-                        if (IOPath.GetExtension(arg).Equals(".cue", StringComparison.OrdinalIgnoreCase))
-                            AddCueFile(arg);
-                        else
-                            AddTrack(arg);
-                        handledArg = true;
-                    }
-
-                    if (handledArg && Playlist.Count > 0)
-                    {
-                        LoadTrack(0);
-                        return;
+                        Debug.WriteLine($"Command line: путь не найден: {arg}");
+                        MessageBox.Show(this, $"Не удалось открыть:\n{arg}\n\nПуть не найден. Если в нём есть пробелы, команда \"Открыть в плеере\" " +
+                            "в Проводнике должна передавать его в кавычках: \"AuroraPlayer.exe\" \"%1\".",
+                            "Aurora Player", MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
                 }
             }
@@ -284,8 +384,6 @@ namespace AuroraPlayer
             {
                 Debug.WriteLine($"Command line load error: {ex}");
             }
-
-            LoadSettings();
         }
 
         private void OnClosing()
@@ -318,6 +416,9 @@ namespace AuroraPlayer
             LocationChanged -= MiniPlayer_TrySnap;
             SizeChanged -= MiniPlayer_TrySnap;
             Drop -= Window_Drop;
+            DragOver -= Window_DragOver;
+
+            DisposeTray();
 
             _hwndSource?.RemoveHook(WndProc);
             _hwndSource = null;
@@ -353,6 +454,9 @@ namespace AuroraPlayer
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (WmTaskbarButtonCreated != 0 && (uint)msg == WmTaskbarButtonCreated)
+                OnTaskbarButtonCreated();
+
             if (msg == WM_GETMINMAXINFO && lParam != IntPtr.Zero)
             {
                 var mmi = Marshal.PtrToStructure<MINMAXINFO>(lParam);
@@ -421,7 +525,7 @@ namespace AuroraPlayer
             get
             {
                 int idx = _currentIndex;
-                return idx >= 0 && idx < Playlist.Count ? Playlist[idx].Title : "";
+                return idx >= 0 && idx < PlayingList.Count ? PlayingList[idx].Title : "";
             }
         }
 
@@ -430,7 +534,7 @@ namespace AuroraPlayer
             get
             {
                 int idx = _currentIndex;
-                return idx >= 0 && idx < Playlist.Count ? Playlist[idx].Artist : "";
+                return idx >= 0 && idx < PlayingList.Count ? PlayingList[idx].Artist : "";
             }
         }
 
@@ -447,37 +551,70 @@ namespace AuroraPlayer
 
         private bool HasReader => _audioReader != null || _mfReader != null;
 
+        /// <summary>
+        /// Путь из командной строки. Если пункт Проводника записан без кавычек (… %1), путь с пробелами
+        /// приходит разорванным на несколько аргументов — склеиваем их обратно.
+        /// </summary>
+        private static string ResolveCommandLinePath(string[] args)
+        {
+            string first = NormalizeIncomingPath(args[1]);
+            if (Directory.Exists(first) || File.Exists(first))
+                return first;
+
+            string joined = NormalizeIncomingPath(string.Join(" ", args.Skip(1)));
+            if (Directory.Exists(joined) || File.Exists(joined))
+                return joined;
+
+            return first;
+        }
+
+        /// <summary>
+        /// Чистит путь из командной строки: кавычки, и корень диска — "D:\" в кавычках приходит как D:"
+        /// (обратная косая + кавычка трактуются как экранирование).
+        /// </summary>
+        internal static string NormalizeIncomingPath(string? raw)
+        {
+            string p = (raw ?? "").Trim().Trim('"').Trim();
+            if (p.Length == 2 && char.IsLetter(p[0]) && p[1] == ':')
+                p += "\\";
+            return p;
+        }
+
         // ─── Открытие файла/папки от второго экземпляра (single-instance IPC) ──────
-        public void OpenFromCommandLine(string? arg)
+        public async void OpenFromCommandLine(string? arg)
         {
             if (string.IsNullOrWhiteSpace(arg))
                 return;
 
             if (!Dispatcher.CheckAccess())
             {
-                Dispatcher.BeginInvoke(new Action(() => OpenFromCommandLine(arg)));
+                _ = Dispatcher.BeginInvoke(new Action(() => OpenFromCommandLine(arg)));
                 return;
             }
 
-            if (Directory.Exists(arg))
+            try
             {
-                _ = AddFolderAsync(arg, clearFirst: true);
+                // Пока не восстановлены сохранённые вкладки, новую не создаём — иначе восстановление её затрёт
+                await _startupRestoreTask;
+                if (_isClosingHandled) return;
+
+                arg = NormalizeIncomingPath(arg);
+
+                if (Directory.Exists(arg))
+                {
+                    // Папка из Проводника («Открыть в плеере») — в новую вкладку, не затирая текущий плейлист
+                    OpenFolderInNewTab(arg, autoPlay: true);
+                }
+                else if (File.Exists(arg))
+                {
+                    var tab = OpenInNewTabIfNotEmpty(IOPath.GetFileNameWithoutExtension(arg));
+                    await AddFilesAsync(new[] { arg }, tab, clearFirst: true, autoPlayFirst: true);
+                }
             }
-            else if (File.Exists(arg))
+            catch (Exception ex)
             {
-                StopEngine();
-                DisposeCachedReader();
-                SetPlaying(false);
-                Playlist.Clear();
-                _currentIndex = -1;
-
-                if (IOPath.GetExtension(arg).Equals(".cue", StringComparison.OrdinalIgnoreCase))
-                    AddCueFile(arg);
-                else
-                    AddTrack(arg);
-
-                if (Playlist.Count > 0)
-                    LoadTrack(0, autoPlay: true);
+                Debug.WriteLine($"OpenFromCommandLine error: {ex}");
+                ReportFolderError(ex);
             }
         }
 

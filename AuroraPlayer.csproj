@@ -8,13 +8,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
 
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>   <!-- нужен только для NotifyIcon (значок в трее) -->
 
     <AssemblyName>AuroraPlayer</AssemblyName>
     <RootNamespace>AuroraPlayer</RootNamespace>
 
-    <Version>1.4.5.1</Version>
-    <AssemblyVersion>1.4.5.1</AssemblyVersion>
-    <FileVersion>1.4.5.1</FileVersion>
+    <Version>1.6.0.0</Version>
+    <AssemblyVersion>1.6.0.0</AssemblyVersion>
+    <FileVersion>1.6.0.0</FileVersion>
 
     <Product>Aurora Player</Product>
 
@@ -32,6 +33,12 @@
 
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
   </PropertyGroup>
+
+  <!-- WinForms подключён ради NotifyIcon: неявные using от него убираем, чтобы не было конфликтов с WPF (Application, Button, MessageBox...) -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <!-- Иконка приложения -->
   <ItemGroup>

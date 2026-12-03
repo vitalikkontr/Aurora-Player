@@ -178,6 +178,9 @@ namespace AuroraPlayer
                     ClampWindowToWorkArea(420, _fullPlayerHeight);
                 }), DispatcherPriority.Render);
             }
+
+            // Мини-режим: кнопку на панели задач убираем (остаётся значок в трее); полный режим — возвращаем
+            Dispatcher.BeginInvoke(new Action(UpdateTaskbarButtonForMode), DispatcherPriority.Background);
         }
 
         // ─── Drag move ───────────────────────────────────────────────────────────
