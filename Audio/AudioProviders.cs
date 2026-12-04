@@ -21,6 +21,12 @@ namespace AuroraPlayer
         private volatile float _width = 0.5f;
         private volatile bool _enabled = true;
 
+        // Матрица даунмикса для fallback-пути (источник >2 каналов); используется только в потоке Read()
+        private float[] _dmL = Array.Empty<float>();
+        private float[] _dmR = Array.Empty<float>();
+        private int _dmChannels = -1;
+        private bool _stale; // задержка устарела (эффект был выключен) - очистить при включении
+
         public WaveFormat WaveFormat { get; private set; }
 
         public float Width
@@ -59,7 +65,17 @@ namespace AuroraPlayer
             int newDelay = Math.Max((int)(newSource.WaveFormat.SampleRate * 0.020), 2);
             lock (_sync)
             {
-                _source = newSource;
+                // Если ниже по цепочке стоит ChannelMixerProvider - подменяем источник ВНУТРИ него,
+                // иначе микшер (режим, ширина, LFE) пропадает из цепочки после seek.
+                if (_source is ChannelMixerProvider mixer &&
+                    newSource.WaveFormat.SampleRate == mixer.WaveFormat.SampleRate)
+                {
+                    mixer.ReplaceSource(newSource);
+                }
+                else
+                {
+                    _source = newSource;
+                }
                 if (_delayBuffer.Length != newDelay)
                     _delayBuffer = new float[newDelay];
                 WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(newSource.WaveFormat.SampleRate, 2);
@@ -105,7 +121,7 @@ namespace AuroraPlayer
                         buffer[offset + i * 2] = s;
                         buffer[offset + i * 2 + 1] = s;
                     }
-                    if (!enabled || width < 0.01f) return read;
+                    if (!enabled || width < 0.01f) { _stale = true; return read; }
                     ApplySurround(buffer, offset, read, delay, width);
                     return read;
                 }
@@ -118,7 +134,7 @@ namespace AuroraPlayer
                 if (read <= 0) return 0;
 
                 int evenRead = read - (read & 1);
-                if (!enabled || width < 0.01f) return evenRead;
+                if (!enabled || width < 0.01f) { _stale = true; return evenRead; }
                 ApplySurround(buffer, offset, evenRead, delay, width);
                 return evenRead;
             }
@@ -134,24 +150,29 @@ namespace AuroraPlayer
 
                     int frames = inRead / channels;
                     int outSamples = frames * 2;
-                    int cols = Math.Min(channels, 8);
+
+                    if (_dmChannels != channels)
+                    {
+                        DownmixTables.BuildMatrix(channels, 0f, out _dmL, out _dmR); // LFE отбрасываем
+                        _dmChannels = channels;
+                    }
+                    float[] ml = _dmL, mr = _dmR;
 
                     for (int i = 0; i < frames; i++)
                     {
                         float L = 0f, R = 0f;
                         int baseIdx = i * channels;
-                        for (int ch = 0; ch < cols; ch++)
+                        for (int ch = 0; ch < channels; ch++)
                         {
                             float s = tmp[baseIdx + ch];
-                            if (channels >= 6 && ch == 3) continue; // отбрасываем LFE
-                            L += s * DownmixTables.L[ch];
-                            R += s * DownmixTables.R[ch];
+                            L += s * ml[ch];
+                            R += s * mr[ch];
                         }
-                        buffer[offset + i * 2] = Math.Clamp(L, -1f, 1f);
-                        buffer[offset + i * 2 + 1] = Math.Clamp(R, -1f, 1f);
+                        buffer[offset + i * 2] = L;
+                        buffer[offset + i * 2 + 1] = R;
                     }
 
-                    if (!enabled || width < 0.01f) return outSamples;
+                    if (!enabled || width < 0.01f) { _stale = true; return outSamples; }
                     ApplySurround(buffer, offset, outSamples, delay, width);
                     return outSamples;
                 }
@@ -169,6 +190,12 @@ namespace AuroraPlayer
             lock (_sync)
             {
                 if (!ReferenceEquals(delay, _delayBuffer)) return;
+                if (_stale)
+                {
+                    Array.Clear(delay, 0, delay.Length);
+                    _delayPos = 0;
+                    _stale = false;
+                }
                 pos = _delayPos;
                 gen = _delayGen;
             }
@@ -196,7 +223,7 @@ namespace AuroraPlayer
                 delay[pos] = wR;
                 pos = (pos + 1) % dlen;
 
-                float outR = delayed * dryGain + wR * wetGain;
+                float outR = wR * dryGain + delayed * wetGain;
 
                 // Мягкое студийное ограничение без щелчков и клиппинга
                 buffer[offset + i] = SoftLimit(wL);
@@ -329,10 +356,11 @@ namespace AuroraPlayer
                     int sr = _source.WaveFormat.SampleRate;
                     for (int ch = 0; ch < _channels; ch++)
                     {
+                        float g = Freqs[band] < sr * 0.45f ? clamped : 0f; // выше ~Найквиста - нейтрально
                         if (_filters[band, ch] == null)
-                            _filters[band, ch] = BiQuadFilter.PeakingEQ(sr, Freqs[band], 1.0f, clamped);
+                            _filters[band, ch] = BiQuadFilter.PeakingEQ(sr, Freqs[band], 1.0f, g);
                         else
-                            _filters[band, ch].SetPeakingEq(sr, Freqs[band], 1.0f, clamped);
+                            _filters[band, ch].SetPeakingEq(sr, Freqs[band], 1.0f, g);
                     }
                 }
             }
@@ -351,7 +379,7 @@ namespace AuroraPlayer
                     int sr = _source.WaveFormat.SampleRate;
                     for (int b = 0; b < 5; b++)
                         for (int ch = 0; ch < _channels; ch++)
-                            _filters[b, ch] = BiQuadFilter.PeakingEQ(sr, Freqs[b], 1.0f, _gains[b]);
+                            _filters[b, ch] = BiQuadFilter.PeakingEQ(sr, Freqs[b], 1.0f, Freqs[b] < sr * 0.45f ? _gains[b] : 0f);
                 }
             }
 
@@ -371,7 +399,7 @@ namespace AuroraPlayer
                         for (int b = 0; b < 5; b++)
                             s = _filters[b, ch].Transform(s);
 
-                        buffer[offset + i] = float.IsFinite(s) ? Math.Clamp(s, -1f, 1f) : 0f;
+                        buffer[offset + i] = float.IsFinite(s) ? s : 0f;
                     }
                 }
                 return read;
@@ -429,30 +457,36 @@ namespace AuroraPlayer
                     return read;
                 }
 
-                for (int i = 0; i < read; i++)
+                int ch = Math.Max(1, WaveFormat.Channels);
+                int frames = read / ch;
+                int idx = offset;
+
+                for (int f = 0; f < frames; f++, idx += ch)
                 {
-                    float s = buffer[offset + i];
-                    if (!float.IsFinite(s))
+                    // Пик по всем каналам кадра: огибающая общая, поэтому громкий канал
+                    // не «качается» от тихого, а стереокартина не плывёт.
+                    float peak = 0f;
+                    for (int c = 0; c < ch; c++)
                     {
-                        buffer[offset + i] = 0f;
-                        continue;
+                        float v = buffer[idx + c];
+                        if (!float.IsFinite(v)) { buffer[idx + c] = 0f; continue; }
+                        float av = MathF.Abs(v);
+                        if (av > peak) peak = av;
                     }
 
-                    float abs = MathF.Abs(s);
-                    _envelope = abs > _envelope
-                        ? _attackCoef * _envelope + (1f - _attackCoef) * abs
-                        : _releaseCoef * _envelope + (1f - _releaseCoef) * abs;
+                    _envelope = peak > _envelope
+                        ? _attackCoef * _envelope + (1f - _attackCoef) * peak
+                        : _releaseCoef * _envelope + (1f - _releaseCoef) * peak;
 
+                    float gain = 1f;
                     if (_envelope > Threshold)
                     {
                         float target = Threshold + (_envelope - Threshold) / Ratio;
-                        float gain = Math.Min(target / Math.Max(_envelope, 1e-6f), 1f);
-                        buffer[offset + i] = Math.Clamp(s * gain, -1f, 1f);
+                        gain = Math.Min(target / Math.Max(_envelope, 1e-6f), 1f);
                     }
-                    else
-                    {
-                        buffer[offset + i] = Math.Clamp(s, -1f, 1f);
-                    }
+
+                    for (int c = 0; c < ch; c++)
+                        buffer[idx + c] = Math.Clamp(buffer[idx + c] * gain, -1f, 1f);
                 }
                 return read;
             }

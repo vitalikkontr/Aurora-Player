@@ -202,6 +202,47 @@ namespace AuroraPlayer
             menu.PlacementTarget = null;
         }
 
+        /// <summary>Устройство вывода пропало во время игры: уходим на системное и продолжаем воспроизведение.</summary>
+        private void OnAudioOutputFailed(object? sender, EventArgs e)
+        {
+            try
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (_isClosingHandled) return;
+                    var audioOutput = _audioOutput;
+                    if (audioOutput == null || _isSwitchingAudioDevice) return;
+
+                    bool wasPlaying = _isPlaying;
+                    _isSwitchingAudioDevice = true;
+                    try
+                    {
+                        lock (_audioDeviceSwitchLock)
+                        {
+                            bool ok = audioOutput.RecoverToDefaultDevice(wasPlaying);
+
+                            // Выбранное устройство недоступно - показываем системное (имя в настройках не затираем:
+                            // при следующем запуске, если устройство вернулось, оно будет выбрано снова)
+                            _activeAudioDeviceNumber = -1;
+
+                            if (!ok && wasPlaying)
+                                SetPlaying(false);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"[AudioDevice] Восстановление вывода не удалось: {ex}");
+                        if (wasPlaying) SetPlaying(false);
+                    }
+                    finally
+                    {
+                        _isSwitchingAudioDevice = false;
+                    }
+                }));
+            }
+            catch { }
+        }
+
         private void SwitchAudioDevice(AudioDeviceInfo? device)
         {
             if (device == null)
@@ -283,7 +324,20 @@ namespace AuroraPlayer
                         return;
 
                     // Обновляем состояние только после успешного переключения устройства
-                    audioOutput.SwitchDevice(targetDevice);
+                    try
+                    {
+                        audioOutput.SwitchDevice(targetDevice);
+                    }
+                    catch (Exception switchEx)
+                    {
+                        // Движок при ошибке уже откатился на системное устройство -
+                        // состояние интерфейса должно это отражать (иначе меню врёт, а
+                        // в settings.json сохранится устройство, на котором звука нет).
+                        Debug.WriteLine($"[AudioDevice] Переключение не удалось, используется системное: {switchEx.Message}");
+                        _audioDeviceName = null;
+                        _activeAudioDeviceNumber = -1;
+                        return;
+                    }
 
                     _audioDeviceName = targetDeviceName;
                     _activeAudioDeviceNumber = targetDeviceNumber;

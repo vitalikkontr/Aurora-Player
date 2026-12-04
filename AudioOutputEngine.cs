@@ -241,6 +241,9 @@ namespace AuroraPlayer
 
         public event EventHandler? TrackEnded;
 
+        /// <summary>Вывод аварийно остановился (устройство отключено/пропало). Приходит НЕ из UI-потока.</summary>
+        public event EventHandler? OutputFailed;
+
         public PlaybackState PlaybackState
         {
             get
@@ -301,8 +304,48 @@ namespace AuroraPlayer
 
         private void OnPlayerStopped(object? sender, StoppedEventArgs e)
         {
-            if (e.Exception != null)
-                App.Log($"AUDIO output stopped with error: {e.Exception.GetType().Name}: {e.Exception.Message}");
+            if (e.Exception == null) return;
+
+            App.Log($"AUDIO output stopped with error: {e.Exception.GetType().Name}: {e.Exception.Message}");
+
+            // Устройство отключили во время игры: сообщаем наверх (блокировку _sync здесь не берём -
+            // событие может прийти из потока воспроизведения, пока SwitchDevice держит _sync).
+            if (_manualStop || _disposed) return;
+            if (!ReferenceEquals(sender, Volatile.Read(ref _output))) return;
+            OutputFailed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// Аварийное восстановление: пересоздаёт вывод на системном устройстве и, если нужно, продолжает игру.
+        /// Возвращает false, если поднять вывод не удалось.
+        /// </summary>
+        public bool RecoverToDefaultDevice(bool resume)
+        {
+            lock (_sync)
+            {
+                if (_disposed) return false;
+                _manualStop = true;
+                try
+                {
+                    DisposeCurrentOutput();
+                    _output = InitOutputWithFallback(null);
+                    if (_output == null) return false;
+                    if (resume)
+                    {
+                        try { _output.Play(); }
+                        catch (Exception ex)
+                        {
+                            App.Log($"AUDIO recover Play FAILED: {ex.GetType().Name}: {ex.Message}");
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+                finally
+                {
+                    _manualStop = false;
+                }
+            }
         }
 
         private IWavePlayer? InitOutputWithFallback(AudioDeviceInfo? device)
@@ -354,6 +397,7 @@ namespace AuroraPlayer
 
             if (output != null)
             {
+                try { output.PlaybackStopped -= OnPlayerStopped; } catch { }
                 try { output.Stop(); } catch { }
                 _router.WaitForIdle(500);
                 try { output.Dispose(); } catch { }
@@ -442,7 +486,10 @@ namespace AuroraPlayer
             _manualStop = false;
             lock (_sync)
             {
-                if (_disposed || _output == null) return;
+                if (_disposed) return;
+                // Вывод мог не подняться при старте (устройство было занято/отсутствовало) - пробуем ещё раз
+                _output ??= InitOutputWithFallback(null);
+                if (_output == null) return;
                 _output.Play();
             }
         }
@@ -519,8 +566,12 @@ namespace AuroraPlayer
 
             if (_outputFormat.Channels == 1)
             {
-                if (current.WaveFormat.Channels > 1)
-                    current = new ChannelMixerProvider(current, MixMode.ForceMono);
+                // ChannelMixerProvider всегда отдаёт 2 канала, поэтому для моно-выхода
+                // после него обязательно сводим стерео в моно (иначе формат не совпадёт с устройством).
+                if (current.WaveFormat.Channels > 2)
+                    current = new ChannelMixerProvider(current, MixMode.ForceStereo);
+                if (current.WaveFormat.Channels == 2)
+                    current = new StereoToMonoSampleProvider(current) { LeftVolume = 0.5f, RightVolume = 0.5f };
             }
             else
             {
@@ -564,6 +615,7 @@ namespace AuroraPlayer
 
             _router.DisposeWaitHandle();
             TrackEnded = null;
+            OutputFailed = null;
         }
     }
 }

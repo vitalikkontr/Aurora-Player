@@ -244,6 +244,7 @@ namespace AuroraPlayer
             _audioOutput = new AudioOutputEngine(
                 device: AudioOutputEngine.FindDevice(_audioDeviceName));
             _audioOutput.TrackEnded += OnTrackEnded;
+            _audioOutput.OutputFailed += OnAudioOutputFailed;
 
             BuildVisualizer();
             BuildEqPanel();

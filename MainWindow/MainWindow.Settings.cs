@@ -245,7 +245,18 @@ namespace AuroraPlayer
                     var savedDevice = AudioOutputEngine.FindDevice(_audioDeviceName);
                     if (savedDevice != null && _audioOutput != null)
                     {
-                        _audioOutput.SwitchDevice(savedDevice);
+                        try
+                        {
+                            _audioOutput.SwitchDevice(savedDevice);
+                            _activeAudioDeviceNumber = savedDevice.DeviceNumber;
+                        }
+                        catch (Exception devEx)
+                        {
+                            // Устройство занято/недоступно: движок откатился на системное,
+                            // остальные настройки (цвета, окно, плейлисты) продолжаем грузить.
+                            Debug.WriteLine($"[AudioDevice] Сохранённое устройство недоступно: {devEx.Message}");
+                            _activeAudioDeviceNumber = -1;
+                        }
                     }
                 }
 
