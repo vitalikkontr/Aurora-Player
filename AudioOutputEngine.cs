@@ -257,7 +257,8 @@ namespace AuroraPlayer
         public AudioOutputEngine(int sampleRate = 48000, int channels = 2,
                                  int desiredLatencyMs = 200, AudioDeviceInfo? device = null)
         {
-            _desiredLatencyMs = Math.Max(20, desiredLatencyMs);
+            // Запас под пики загрузки CPU (Photoshop и т.п.): ниже 300 мс на WaveOut/WASAPI-shared легко получить щелчки
+            _desiredLatencyMs = Math.Max(300, desiredLatencyMs);
             var detected = DetectOutputFormat(sampleRate, channels);
             _outputFormat = WaveFormat.CreateIeeeFloatWaveFormat(detected.sampleRate, detected.channels);
             _router = new SwappableSampleProvider(_outputFormat);
@@ -284,7 +285,7 @@ namespace AuroraPlayer
                 {
                     // Общий режим + событийная синхронизация. Если частота/каналы отличаются от формата устройства,
                     // WasapiOut сам подключает ресемплер.
-                    var wasapi = new WasapiOut(dev, AudioClientShareMode.Shared, true, Math.Min(_desiredLatencyMs, 100));
+                    var wasapi = new WasapiOut(dev, AudioClientShareMode.Shared, true, _desiredLatencyMs);
                     mmDevice = dev;
                     return wasapi;
                 }
@@ -426,7 +427,7 @@ namespace AuroraPlayer
             {
                 DeviceNumber = Math.Max(deviceNumber, -1),
                 DesiredLatency = _desiredLatencyMs,
-                NumberOfBuffers = 3,
+                NumberOfBuffers = 4,
             };
         }
 
