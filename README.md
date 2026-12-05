@@ -53,7 +53,7 @@
 
 ### Шаг 1. Установка .NET Desktop Runtime
 Для запуска приложения необходим **.NET Desktop Runtime**:
-1. Перейдите на [официальную страницу загрузки Microsoft .NET](https://dotnet.microsoft.com/en-us/download/dotnet)[cite: 1].
+1. Перейдите на [официальную страницу загрузки Microsoft .NET](https://dotnet.microsoft.com/en-us/download/dotnet).
 2. Выберите нужную версию платформы (например, .NET 8, 10 или новее) и скачайте **Desktop Runtime** разрядности **x64** для Windows.
 
 ### Шаг 2. Установка Aurora Player
