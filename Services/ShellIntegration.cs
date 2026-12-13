@@ -3,6 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 namespace AuroraPlayer
@@ -22,6 +23,11 @@ namespace AuroraPlayer
             @"Software\Classes\Directory\shell\" + VerbName,
         };
 
+        [DllImport("shell32.dll")]
+        private static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
+        private const int SHCNE_ASSOCCHANGED = 0x08000000;
+
         /// <summary>Создаёт или обновляет пункт меню (например, если exe переместили). Дёшево и безопасно.</summary>
         public static void EnsureRegistered()
         {
@@ -31,28 +37,38 @@ namespace AuroraPlayer
                 if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) return;
 
                 string command = $"\"{exe}\" \"%1\"";
+                // Путь для значка пишем без кавычек и без ",0": берётся первый значок из exe
+                string icon = exe;
+                bool changed = false;
 
                 foreach (var root in Roots)
                 {
                     string commandKeyPath = root + @"\command";
 
+                    using (var menu = Registry.CurrentUser.OpenSubKey(root))
                     using (var existing = Registry.CurrentUser.OpenSubKey(commandKeyPath))
                     {
                         if (existing?.GetValue(null) as string == command &&
-                            Registry.CurrentUser.OpenSubKey(root)?.GetValue(null) as string == MenuText)
+                            menu?.GetValue(null) as string == MenuText &&
+                            menu?.GetValue("Icon") as string == icon)
                             continue;   // уже актуально
                     }
 
                     using (var key = Registry.CurrentUser.CreateSubKey(root))
                     {
                         key.SetValue(null, MenuText);
-                        key.SetValue("Icon", $"\"{exe}\",0");
+                        key.SetValue("Icon", icon);
                     }
                     using (var cmd = Registry.CurrentUser.CreateSubKey(commandKeyPath))
                     {
                         cmd.SetValue(null, command);
                     }
+                    changed = true;
                 }
+
+                // Просим Проводник перечитать меню и значки
+                if (changed)
+                    SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero);
             }
             catch (Exception ex)
             {
