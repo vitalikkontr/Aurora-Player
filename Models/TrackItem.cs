@@ -259,6 +259,9 @@ namespace AuroraPlayer
             }
         }
 
+        /// <summary>Открыт из Проводника: не сохраняется и заменяется при следующем таком открытии.</summary>
+        public bool IsTemporary { get; set; }
+
         /// <summary>Первый трек подряд идущей группы одной папки — над ним рисуется заголовок папки.</summary>
         public bool IsGroupStart
         {

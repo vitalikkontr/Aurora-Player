@@ -28,7 +28,8 @@ namespace AuroraPlayer
             string label, PlaylistTab? tab, bool clearFirst, int initialIndex, double initialSeek,
             bool autoPlayFirst, string? lastFolder,
             Func<HashSet<string>, int, IProgress<(int Done, int Total)>, CancellationToken,
-                 Task<(List<TrackItem> Tracks, HashSet<string> CoveredFiles)>> scan)
+                 Task<(List<TrackItem> Tracks, HashSet<string> CoveredFiles)>> scan,
+            bool temporary = false)
         {
             tab ??= ActiveTab ?? (Tabs.Count > 0 ? Tabs[0] : null);
             if (tab == null) return;
@@ -61,8 +62,9 @@ namespace AuroraPlayer
 
                 ReportScanProgress(tab, label, 0, 0, searching: true);
 
+                // Обычное добавление не считает временные треки «уже добавленными»: они станут постоянными
                 var existing = new HashSet<string>(
-                    tab.Tracks.Select(t => t.Path), StringComparer.OrdinalIgnoreCase);
+                    tab.Tracks.Where(t => temporary || !t.IsTemporary).Select(t => t.Path), StringComparer.OrdinalIgnoreCase);
 
                 // Progress создан в UI-потоке — обновления приходят в UI-поток
                 var progress = new Progress<(int Done, int Total)>(p =>
@@ -88,8 +90,22 @@ namespace AuroraPlayer
                         tab.Tracks.Where(t => t.IsCue)
                                   .Select(t => (t.Path.ToLowerInvariant(), t.CueStart.Ticks, t.CueEnd.Ticks)));
 
+                    var temps = new Dictionary<(string, long, long), TrackItem>();
+                    if (!temporary)
+                        foreach (var t in tab.Tracks.Where(t => t.IsTemporary))
+                            temps[(t.Path.ToLowerInvariant(), t.CueStart.Ticks, t.CueEnd.Ticks)] = t;
+
                     foreach (var item in tracks)
                     {
+                        // Временный трек добавили через диалог или перетаскиванием — теперь он сохраняется
+                        if (temps.Remove((item.Path.ToLowerInvariant(), item.CueStart.Ticks, item.CueEnd.Ticks), out var temp))
+                        {
+                            temp.IsTemporary = false;
+                            temp.GroupPath = item.GroupPath;
+                            continue;
+                        }
+
+                        item.IsTemporary = temporary;
                         if (!item.IsCue)
                         {
                             if (!knownPlain.Add(item.Path)) continue;

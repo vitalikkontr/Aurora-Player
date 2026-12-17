@@ -97,8 +97,11 @@ namespace AuroraPlayer
                 double winHeight = double.IsFinite(bounds.Height) && bounds.Height >= 300 ? bounds.Height : 680;
 
                 // Сохраняем все вкладки и их треки
-                var savedTabs = Tabs != null && Tabs.Count > 0
-                    ? Tabs.Select(tab => new SavedTabDto
+                // Вкладка «Из Проводника» без постоянных треков не сохраняется
+                var tabsToSave = Tabs?.Where(t => !t.IsShellTab || t.Tracks.Any(x => !x.IsTemporary)).ToList();
+
+                var savedTabs = tabsToSave != null && tabsToSave.Count > 0
+                    ? tabsToSave.Select(tab => new SavedTabDto
                     {
                         Title = tab.Title,
                         SourceFolder = tab.SourceFolder,
@@ -107,18 +110,35 @@ namespace AuroraPlayer
                         // и CUE-альбомы после перезапуска превращались в один большой трек,
                         // а все теги при старте читались заново (при 3–4 тыс. файлов — долгое «зависание»)
                         Tracks = tab.Tracks?
-                              .Where(t => !string.IsNullOrWhiteSpace(t.Path))
+                              .Where(t => !string.IsNullOrWhiteSpace(t.Path) && !t.IsTemporary)
                               .Select(PlaylistService.ToSaved)
                               .ToList() ?? new List<SavedTrackDto>()
                     }).ToList()
-                    : null;
+                    : new List<SavedTabDto> { new SavedTabDto { Title = "Плейлист 1" } };
+
+                // Временные треки (открытые из Проводника) не сохраняются — поправляем позицию под сохраняемый список
+                int lastIndex = _currentIndex;
+                var playingList = PlayingList;
+                if (lastIndex >= 0 && lastIndex < playingList.Count)
+                {
+                    if (playingList[lastIndex].IsTemporary)
+                    {
+                        lastIndex = 0;
+                        pos = 0;
+                    }
+                    else
+                    {
+                        lastIndex -= playingList.Take(lastIndex).Count(t => t.IsTemporary);
+                    }
+                }
 
                 var s = new AppSettings
                 {
                     LastFolder = _lastFolder,
                     SavedTabs = savedTabs,
-                    ActiveTabIndex = Tabs != null && PlayingTabEffective != null ? Tabs.IndexOf(PlayingTabEffective) : 0,
-                    LastIndex = _currentIndex,
+                    ActiveTabIndex = PlayingTabEffective != null && tabsToSave != null
+                        ? Math.Max(0, tabsToSave.IndexOf(PlayingTabEffective)) : 0,
+                    LastIndex = lastIndex,
                     LastPosition = pos,
                     Volume = double.IsFinite(_volume) ? Math.Clamp(_volume, 0.0, 1.0) : 0.75,
                     Shuffle = _shuffle,

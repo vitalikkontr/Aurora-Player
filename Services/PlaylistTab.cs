@@ -74,6 +74,9 @@ namespace AuroraPlayer
         /// <summary>Папка, из которой собрана вкладка (для информации).</summary>
         public string? SourceFolder { get; set; }
 
+        /// <summary>Вкладка создана для открытого из Проводника: пока в ней только временные треки, она не сохраняется.</summary>
+        public bool IsShellTab { get; set; }
+
         /// <summary>Показывать в списке заголовки папок (когда треки добавлены из папки с подпапками).</summary>
         public bool ShowFolders { get; set; } = true;
 

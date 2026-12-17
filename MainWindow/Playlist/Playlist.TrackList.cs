@@ -101,14 +101,25 @@ namespace AuroraPlayer
                 return;
             }
 
+            StopPlaybackEngine();
+            Playlist.Clear();
+            ResetNowPlaying();
+            UpdatePlaylistHeader();
+        }
+
+        private void StopPlaybackEngine()
+        {
             _timer.Stop();
             _vizTimer.Stop();
             _eqTimer.Stop();
             StopEngine();
             DisposeCachedReader();
             SetPlaying(false);
+        }
 
-            Playlist.Clear();
+        /// <summary>Возвращает плеер к виду «трек не выбран».</summary>
+        private void ResetNowPlaying()
+        {
             _currentIndex = -1;
             _playingTab = null;
 
@@ -126,7 +137,6 @@ namespace AuroraPlayer
             ProgressSlider.IsEnabled = false;
 
             InvalidateAlbumArt(clearSources: true);
-            UpdatePlaylistHeader();
         }
 
         // ─── Заголовок плейлиста ──────────────────────────────────────────────────

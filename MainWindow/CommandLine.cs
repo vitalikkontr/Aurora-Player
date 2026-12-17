@@ -55,7 +55,14 @@ namespace AuroraPlayer
             return p;
         }
 
-        // ─── Открытие файла/папки от второго экземпляра (single-instance IPC) ──────
+        // ─── Открытие из Проводника (ПКМ, двойной клик, второй экземпляр) ─────────
+        // Открытое живёт отдельно от ваших плейлистов: в пустой или одной общей вкладке. Это временные треки:
+        // следующее открытие заменяет их, при выходе они не сохраняются. Проводник при нескольких
+        // выделенных файлах присылает их по одному, поэтому сначала собираем их в одну порцию.
+        private readonly List<string> _shellQueue = new();
+        private bool _shellQueueBusy;
+        private const int ShellBatchDelayMs = 600;
+
         public async void OpenFromCommandLine(string? arg)
         {
             if (string.IsNullOrWhiteSpace(arg))
@@ -67,29 +74,123 @@ namespace AuroraPlayer
                 return;
             }
 
+            _shellQueue.Add(NormalizeIncomingPath(arg));
+            if (_shellQueueBusy) return;   // путь заберёт уже идущая обработка
+            _shellQueueBusy = true;
+
             try
             {
-                // Пока не восстановлены сохранённые вкладки, новую не создаём — иначе восстановление её затрёт
+                // Пока не восстановлены сохранённые вкладки, не добавляем — иначе восстановление всё затрёт
                 await _startupRestoreTask;
-                if (_isClosingHandled) return;
 
-                arg = NormalizeIncomingPath(arg);
+                while (_shellQueue.Count > 0)
+                {
+                    int count;
+                    do
+                    {
+                        count = _shellQueue.Count;
+                        await Task.Delay(ShellBatchDelayMs);
+                    }
+                    while (_shellQueue.Count != count);
 
-                if (Directory.Exists(arg))
-                {
-                    // Папка из Проводника («Открыть в плеере») — в новую вкладку, не затирая текущий плейлист
-                    OpenFolderInNewTab(arg, autoPlay: true);
-                }
-                else if (File.Exists(arg))
-                {
-                    var tab = OpenInNewTabIfNotEmpty(IOPath.GetFileNameWithoutExtension(arg));
-                    await AddFilesAsync(new[] { arg }, tab, clearFirst: true, autoPlayFirst: true);
+                    if (_isClosingHandled) return;
+
+                    var batch = _shellQueue.ToArray();
+                    _shellQueue.Clear();
+                    await AddAndPlayAsync(batch);
                 }
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"OpenFromCommandLine error: {ex}");
                 ReportFolderError(ex);
+            }
+            finally
+            {
+                _shellQueueBusy = false;
+            }
+        }
+
+        /// <summary>Открывает файлы и содержимое папок отдельно от плейлистов пользователя и запускает первый трек.</summary>
+        private async Task AddAndPlayAsync(string[] paths)
+        {
+            var items = FilterItems(paths)
+                .OrderBy(p => p, PlaylistService.NaturalPathComparer.Instance)
+                .ToArray();
+            var folders = items.Where(Directory.Exists).ToArray();
+            var files = items.Where(File.Exists).ToArray();
+            if (folders.Length == 0 && files.Length == 0) return;
+
+            RemoveTemporaryTracks();
+            var tab = PickShellTab();
+            ActiveTab = tab;
+
+            foreach (var folder in folders)
+            {
+                await AddFolderAsync(folder, targetTab: tab, preserveStructure: false, temporary: true);
+                if (_isClosingHandled || !Tabs.Contains(tab)) return;
+            }
+
+            await AddFilesAsync(files, tab, temporary: true);
+            if (_isClosingHandled || !Tabs.Contains(tab) || tab.Tracks.Count == 0) return;
+
+            ActiveTab = tab;
+            LoadTrackFromView(0, autoPlay: true);
+            RestoreListSelection();
+            ScrollListTo(0);
+        }
+
+        /// <summary>
+        /// Вкладка для открытого из Проводника: прежняя такая же, иначе любая пустая, иначе новая.
+        /// Во вкладки с треками пользователя ничего не подмешивается.
+        /// </summary>
+        private PlaylistTab PickShellTab()
+        {
+            static bool Free(PlaylistTab t) => !t.IsLoading && t.Tracks.Count == 0;
+
+            var tab = Tabs.FirstOrDefault(t => t.IsShellTab && Free(t))
+                      ?? (ActiveTab != null && Free(ActiveTab) ? ActiveTab : Tabs.FirstOrDefault(Free));
+            if (tab == null)
+            {
+                tab = new PlaylistTab { Title = "Из Проводника", IsShellTab = true };
+                Tabs.Add(tab);
+            }
+            return tab;
+        }
+
+        /// <summary>Убирает из всех вкладок то, что было открыто из Проводника в прошлый раз.</summary>
+        private void RemoveTemporaryTracks()
+        {
+            foreach (var tab in Tabs)
+            {
+                if (!tab.Tracks.Any(t => t.IsTemporary)) continue;
+
+                var keep = tab.Tracks.Where(t => !t.IsTemporary).ToList();
+
+                // _currentIndex указывает в список играющей вкладки — переносим его или останавливаем звук
+                if (ReferenceEquals(tab, PlayingTabEffective) && _currentIndex >= 0 && _currentIndex < tab.Tracks.Count)
+                {
+                    int newIndex = keep.IndexOf(tab.Tracks[_currentIndex]);
+                    if (newIndex < 0)
+                    {
+                        StopEngine();
+                        DisposeCachedReader();
+                        SetPlaying(false);
+                        _playingTab = null;
+                    }
+                    _currentIndex = newIndex;
+                }
+
+                tab.Tracks.Clear();
+                tab.Tracks.AddRange(keep);
+                PlaylistService.Renumber(tab.Tracks);
+                PlaylistService.RefreshGroups(tab.Tracks, tab.ShowFolders);
+
+                if (ReferenceEquals(tab, ActiveTab))
+                {
+                    RestoreListSelection();
+                    UpdatePlaylistHeader();
+                }
             }
         }
 

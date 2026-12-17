@@ -41,6 +41,7 @@ namespace AuroraPlayer
                 ClearPlaylist_Click(s, e);
                 tab.Title = "Плейлист 1";
                 tab.SourceFolder = null;
+                tab.IsShellTab = false;
                 tab.ShowFolders = true;
                 tab.FolderExpanded.Clear();
                 UpdatePlaylistHeader();

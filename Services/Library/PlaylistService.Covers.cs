@@ -62,7 +62,7 @@ namespace AuroraPlayer
         }
 
         /// <summary>Сортировка как в Проводнике: «Track 2» раньше «Track 10».</summary>
-        private sealed class NaturalPathComparer : IComparer<string>
+        internal sealed class NaturalPathComparer : IComparer<string>
         {
             public static readonly NaturalPathComparer Instance = new();
 

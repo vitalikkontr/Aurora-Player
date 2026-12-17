@@ -25,11 +25,14 @@ namespace AuroraPlayer
         /// Папка перебирается за один проход, теги читаются параллельно.
         /// progress: Total == 0 — идёт поиск файлов (Done = сколько аудио найдено),
         /// Total &gt; 0 — чтение тегов (готово / всего).
+        /// preserveStructure: true — треки получают GroupPath (папки в плейлисте);
+        /// false — плоский список в том же порядке, без папок.
         /// </summary>
         public async Task<(List<TrackItem> Tracks, HashSet<string> CoveredFiles)> ScanFolderAsync(
             string folderPath, HashSet<string>? existingPaths, int startIndex,
             IProgress<(int Done, int Total)>? progress = null,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            bool preserveStructure = true)
         {
             if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
                 return (new List<TrackItem>(), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
@@ -66,7 +69,7 @@ namespace AuroraPlayer
 
                 ScanLog($"Папка «{folderPath}»: аудио={audioFiles.Count}, cue={cueFiles.Count}, перебор {swEnum.ElapsedMilliseconds} мс");
                 var result = BuildFromFiles(cueFiles, audioFiles, existingPaths, startIndex, progress, cancellationToken);
-                ApplyFolderStructure(result.Tracks, folderPath);
+                ApplyFolderStructure(result.Tracks, folderPath, assignGroups: preserveStructure);
                 return result;
             }, cancellationToken);
         }

@@ -40,25 +40,6 @@ namespace AuroraPlayer
             }
         }
 
-        /// <summary>
-        /// Открывает папку в отдельной вкладке (уже собранный плейлист не затирается).
-        /// Загрузка привязана к вкладке: можно переключаться между вкладками и открывать другие папки.
-        /// </summary>
-        private void OpenFolderInNewTab(string folder, bool autoPlay)
-        {
-            try
-            {
-                string name = FolderDisplayName(folder);
-                var tab = OpenInNewTabIfNotEmpty(string.IsNullOrWhiteSpace(name) ? $"Плейлист {Tabs.Count + 1}" : name);
-                tab.SourceFolder = folder;
-                _ = AddFolderAsync(folder, clearFirst: true, autoPlayFirst: autoPlay, targetTab: tab);
-            }
-            catch (Exception ex)
-            {
-                ReportFolderError(ex);
-            }
-        }
-
         private static string FolderDisplayName(string folder)
         {
             string trimmed = folder.TrimEnd(IOPath.DirectorySeparatorChar, IOPath.AltDirectorySeparatorChar);
@@ -171,7 +152,8 @@ namespace AuroraPlayer
 
         private Task AddFolderAsync(string path, bool clearFirst = false,
             int initialIndex = -1, double initialSeek = 0,
-            bool autoPlayFirst = false, PlaylistTab? targetTab = null)
+            bool autoPlayFirst = false, PlaylistTab? targetTab = null,
+            bool preserveStructure = true, bool temporary = false)
         {
             if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
                 return Task.CompletedTask;
@@ -183,13 +165,15 @@ namespace AuroraPlayer
                 initialIndex: initialIndex,
                 initialSeek: initialSeek,
                 autoPlayFirst: autoPlayFirst,
-                lastFolder: path,
+                lastFolder: temporary ? null : path,
+                temporary: temporary,
                 scan: (existing, startIndex, progress, ct) =>
-                    new PlaylistService().ScanFolderAsync(path, existing, startIndex, progress, ct));
+                    new PlaylistService().ScanFolderAsync(path, existing, startIndex, progress, ct,
+                        preserveStructure));
         }
 
         private Task AddFilesAsync(IEnumerable<string> files, PlaylistTab? targetTab = null,
-            bool clearFirst = false, bool autoPlayFirst = false)
+            bool clearFirst = false, bool autoPlayFirst = false, bool temporary = false)
         {
             var list = files.Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
             if (list.Count == 0) return Task.CompletedTask;
@@ -202,6 +186,7 @@ namespace AuroraPlayer
                 initialSeek: 0,
                 autoPlayFirst: autoPlayFirst,
                 lastFolder: null,
+                temporary: temporary,
                 scan: (existing, startIndex, progress, ct) =>
                     new PlaylistService().ScanFilesAsync(list, existing, startIndex, progress, ct));
         }

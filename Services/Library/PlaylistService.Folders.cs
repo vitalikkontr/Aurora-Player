@@ -25,8 +25,9 @@ namespace AuroraPlayer
         /// <summary>
         /// Раскладывает треки папки по подпапкам: порядок «папка за папкой» (файлы одной папки идут подряд)
         /// и каждому треку проставляется GroupPath — путь от добавленной корневой папки, включая её имя.
+        /// assignGroups == false — только порядок «папка за папкой», GroupPath остаётся пустым.
         /// </summary>
-        private static void ApplyFolderStructure(List<TrackItem> tracks, string rootFolder)
+        private static void ApplyFolderStructure(List<TrackItem> tracks, string rootFolder, bool assignGroups)
         {
             if (tracks.Count == 0) return;
 
@@ -46,6 +47,8 @@ namespace AuroraPlayer
                 .ToList();
             tracks.Clear();
             tracks.AddRange(sorted);
+
+            if (!assignGroups) return;
 
             var cache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var t in tracks)

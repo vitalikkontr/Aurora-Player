@@ -1067,6 +1067,8 @@
                      SelectionChanged="TrackList_SelectionChanged"
                      MouseDoubleClick="TrackList_DoubleClick"
                      PreviewMouseLeftButtonDown="TrackList_PreviewMouseLeftButtonDown"
+                     PreviewMouseRightButtonDown="TrackList_PreviewMouseRightButtonDown"
+                     PreviewMouseRightButtonUp="TrackList_PreviewMouseRightButtonUp"
                      AllowDrop="True"
                      DragEnter="TrackList_DragEnter"
                      DragOver="TrackList_DragOver"
