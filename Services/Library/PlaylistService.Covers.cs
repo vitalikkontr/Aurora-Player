@@ -14,15 +14,51 @@ using IOPath = System.IO.Path;
 
 namespace AuroraPlayer
 {
-    /// <summary>
-    /// Отвечает за формирование и наполнение плейлиста:
-    /// чтение тегов, добавление файлов/папок/CUE.
-    /// </summary>
     public partial class PlaylistService
     {
+        private static readonly string[] CoverFileNames =
+        {
+            "cover.jpg", "cover.png", "cover.jpeg",
+            "folder.jpg", "folder.png", "folder.jpeg",
+            "front.jpg", "front.png", "front.jpeg",
+            "albumart.jpg", "albumart.png",
+            "album.jpg", "album.png",
+            "artwork.jpg", "artwork.png"
+        };
+
+        private sealed class ReadOnlyFileAbstraction : TagFile.IFileAbstraction
+        {
+            public string Name { get; }
+            public Stream ReadStream { get; }
+            public Stream WriteStream => throw new NotSupportedException();
+
+            public ReadOnlyFileAbstraction(string name, Stream stream)
+            {
+                Name = name;
+                ReadStream = stream;
+            }
+
+            public void CloseStream(Stream stream) => stream.Dispose();
+        }
+
         /// <summary>
-        /// Подгружает обложки в фоне (после восстановления сессии теги не читались).
-        /// На каждую папку — не более 3 попыток, одна обложка на все треки папки.
+        /// Преобразует массив байт картинки в замороженный BitmapImage.
+        /// </summary>
+        public static BitmapImage DecodeCover(byte[] bytes, int width)
+        {
+            using var ms = new MemoryStream(bytes);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.StreamSource = ms;
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            if (width > 0) bmp.DecodePixelWidth = width;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+
+        /// <summary>
+        /// Фоновая загрузка обложек для всех треков альбома.
         /// </summary>
         public Task LoadMissingCoversAsync(IReadOnlyList<TrackItem> items, CancellationToken cancellationToken = default)
         {
@@ -31,7 +67,7 @@ namespace AuroraPlayer
             return Task.Run(() =>
             {
                 var groups = snapshot
-                    .Where(t => !string.IsNullOrEmpty(t.CoverCacheKey) && t.CoverImage == null && !t.IsCue)
+                    .Where(t => !string.IsNullOrEmpty(t.CoverCacheKey))
                     .GroupBy(t => t.CoverCacheKey!, StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
@@ -39,29 +75,42 @@ namespace AuroraPlayer
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    BitmapSource? cover = null;
-                    int attempts = 0;
-                    foreach (var t in g)
+                    // 1. Если обложка уже в кэше — обновляем все треки группы
+                    if (TrackItem.CoverCache.TryGetValue(g.Key, out var existingBmp))
                     {
-                        if (++attempts > 3) break;
-                        try
-                        {
-                            using var tag = TagFile.Create(t.Path);
-                            lock (CoverLock)
-                                cover = TryGetOrLoadCoverFromTag(tag, g.Key);
-                        }
-                        catch { }
-                        if (cover != null) break;
+                        foreach (var t in g)
+                            t.NotifyCoverChanged();
+                        continue;
                     }
 
-                    if (cover == null) continue;
-                    foreach (var t in g)
-                        t.CoverImage = cover;
+                    // 2. Ищем файл обложки в папке
+                    byte[]? picBytes = FindFolderImageBytes(g.Key);
+
+                    // 3. Если файла нет — перебираем треки папки, пока не найдем встроенную картинку
+                    if (picBytes == null)
+                    {
+                        foreach (var t in g)
+                        {
+                            picBytes = ReadPicture(t.Path);
+                            if (picBytes != null) break;
+                        }
+                    }
+
+                    if (picBytes == null) continue;
+
+                    try
+                    {
+                        var bmp = DecodeCover(picBytes, 68);
+                        TrackItem.CoverCache[g.Key] = bmp;
+
+                        foreach (var t in g)
+                            t.NotifyCoverChanged();
+                    }
+                    catch { }
                 }
             }, cancellationToken);
         }
 
-        /// <summary>Сортировка как в Проводнике: «Track 2» раньше «Track 10».</summary>
         internal sealed class NaturalPathComparer : IComparer<string>
         {
             public static readonly NaturalPathComparer Instance = new();
@@ -86,7 +135,78 @@ namespace AuroraPlayer
             }
         }
 
-        // ─── Вспомогательные ─────────────────────────────────────────────────────
+        public static byte[]? FindCoverBytes(string path)
+        {
+            string? folder = IOPath.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(folder))
+            {
+                var folderImg = FindFolderImageBytes(folder);
+                if (folderImg != null) return folderImg;
+            }
+
+            var own = ReadPicture(path);
+            if (own != null) return own;
+
+            try
+            {
+                if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return null;
+
+                return Directory.EnumerateFiles(folder)
+                    .Where(f => SupportedExtSet.Contains(IOPath.GetExtension(f))
+                                && !f.Equals(path, StringComparison.OrdinalIgnoreCase))
+                    .Select(ReadPicture)
+                    .FirstOrDefault(bytes => bytes != null);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static byte[]? FindFolderImageBytes(string folderPath)
+        {
+            try
+            {
+                if (!Directory.Exists(folderPath)) return null;
+
+                foreach (var name in CoverFileNames)
+                {
+                    string full = IOPath.Combine(folderPath, name);
+                    if (File.Exists(full))
+                        return File.ReadAllBytes(full);
+                }
+
+                var anyImg = Directory.EnumerateFiles(folderPath)
+                    .FirstOrDefault(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                                         f.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                                         f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase));
+                if (anyImg != null && new FileInfo(anyImg).Length < 15 * 1024 * 1024)
+                {
+                    return File.ReadAllBytes(anyImg);
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static byte[]? ReadPicture(string path)
+        {
+            try
+            {
+                if (!File.Exists(path)) return null;
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var tag = TagFile.Create(new ReadOnlyFileAbstraction(path, fs));
+                var pics = tag.Tag.Pictures;
+                if (pics == null || pics.Length == 0) return null;
+
+                var pic = pics.FirstOrDefault(p => p.Type == TagLib.PictureType.FrontCover) ?? pics[0];
+                return pic?.Data?.Data is { Length: > 0 } bytes ? bytes : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
 
         public static string FixEncoding(string input)
         {
@@ -130,26 +250,26 @@ namespace AuroraPlayer
 
             try
             {
-                var pic = tag.Tag.Pictures?.FirstOrDefault();
-                if (pic?.Data?.Data is not { Length: > 0 } bytes)
+                var folderImg = FindFolderImageBytes(coverKey);
+                byte[]? bytes = folderImg;
+
+                if (bytes == null && tag.Tag.Pictures is { Length: > 0 } pics)
+                {
+                    var pic = pics.FirstOrDefault(p => p.Type == TagLib.PictureType.FrontCover) ?? pics[0];
+                    bytes = pic?.Data?.Data;
+                }
+
+                if (bytes is not { Length: > 0 })
                     return null;
 
-                using var ms = new MemoryStream(bytes);
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.StreamSource = ms;
-                bmp.DecodePixelWidth = 68;
-                bmp.EndInit();
-                bmp.Freeze();
-
+                var bmp = DecodeCover(bytes, 68);
+                TrackItem.CoverCache[coverKey] = bmp;
                 return bmp;
             }
             catch
             {
                 return null;
             }
-
         }
     }
 }

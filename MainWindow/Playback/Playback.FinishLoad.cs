@@ -1,4 +1,3 @@
-// MainWindow.Playback.cs — движок воспроизведения, загрузка треков, управление
 #nullable enable
 
 using NAudio.Wave;
@@ -22,8 +21,6 @@ namespace AuroraPlayer
 {
     public partial class MainWindow
     {
-        // ─── FinishLoadTrack: строит цепочку провайдеров и обновляет UI ──────────
-
         private static void SetWaveStreamTime(WaveStream stream, TimeSpan target)
         {
             if (target < TimeSpan.Zero) target = TimeSpan.Zero;
@@ -63,6 +60,19 @@ namespace AuroraPlayer
             _surround?.FlushBuffer();
         }
 
+        internal static BitmapImage DecodeCover(byte[] bytes, int width)
+        {
+            using var ms = new MemoryStream(bytes);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.StreamSource = ms;
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            if (width > 0) bmp.DecodePixelWidth = width;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+
         private void FinishLoadTrack(int index, TrackItem t, ISampleProvider baseProvider,
                                      TimeSpan totalTime, bool autoPlay, double seekSeconds = 0)
         {
@@ -80,7 +90,6 @@ namespace AuroraPlayer
             }
             ProgressSlider.Minimum = 0;
 
-            // Цепочка: baseProvider → ChannelMixer → Surround → EQ → Compressor → FFT → Volume
             _channelMixer = new ChannelMixerProvider(baseProvider, _mixMode);
             _channelMixer.Width = _mixWidth;
             _channelMixer.LfeWeight = _mixLfeWeight;
@@ -145,7 +154,6 @@ namespace AuroraPlayer
 
             UpdatePlayingTabMarker();
 
-            // Подсвечиваем трек в списке, только если открыта вкладка, из которой он играет
             if (IsViewingPlaying)
             {
                 _isProgrammaticSelection = true;
@@ -154,13 +162,43 @@ namespace AuroraPlayer
                 _isProgrammaticSelection = false;
             }
 
-            SongTitle.Text = t.Title; SongArtist.Text = t.Artist;
-            MiniTitle.Text = t.Title; MiniArtist.Text = t.Artist;
+            SongTitle.Text = t.Title;
+            SongArtist.Text = t.Artist;
+            MiniTitle.Text = t.Title;
+            MiniArtist.Text = t.Artist;
             TagBitrate.Text = !string.IsNullOrEmpty(t.AudioInfo) ? t.AudioInfo : t.Format;
             FormatBadge.Text = t.Format;
             UpdateChannelInfo();
 
-            // Загрузка обложки в фоне
+            // ─── 1. МГНОВЕННО БЕРЕМ ОБЛОЖКУ ИЗ ПАМЯТИ ИЛИ КЭША АЛЬБОМА ───
+            string? cacheKey = t.CoverCacheKey;
+            BitmapSource? currentCover = t.CoverImage;
+
+            if (currentCover == null && !string.IsNullOrEmpty(cacheKey) &&
+                TrackItem.CoverCache.TryGetValue(cacheKey, out var cachedFromMap))
+            {
+                currentCover = cachedFromMap;
+                t.CoverImage = cachedFromMap;
+            }
+
+            if (currentCover != null)
+            {
+                AlbumImage.Source = currentCover;
+                AlbumImage.Opacity = 1;
+                MiniAlbumImage.Source = currentCover;
+                MiniAlbumImage.Opacity = 1;
+                AlbumIcon.Visibility = Visibility.Collapsed;
+                MiniAlbumIcon.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                AlbumImage.Opacity = 0;
+                MiniAlbumImage.Opacity = 0;
+                AlbumIcon.Visibility = Visibility.Visible;
+                MiniAlbumIcon.Visibility = Visibility.Visible;
+            }
+
+            // ─── 2. ФОНОВЫЙ ПОИСК ПОЛНОРАЗМЕРНОЙ ОБЛОЖКИ ───
             string artPath = t.Path;
             int capturedArtSession = _albumArtSession;
             int capturedPlaySession = Volatile.Read(ref _playSession);
@@ -168,20 +206,13 @@ namespace AuroraPlayer
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 BitmapImage? img = null;
+                BitmapImage? thumb = null;
                 try
                 {
-                    using var tag2 = TagFile.Create(artPath);
-                    var pic2 = tag2.Tag.Pictures?.Length > 0 ? tag2.Tag.Pictures[0] : null;
-                    if (pic2?.Data?.Data is { Length: > 0 } picBytes)
+                    if (PlaylistService.FindCoverBytes(artPath) is { } picBytes)
                     {
-                        using var ms = new MemoryStream(picBytes);
-                        var bmp = new BitmapImage();
-                        bmp.BeginInit();
-                        bmp.StreamSource = ms;
-                        bmp.CacheOption = BitmapCacheOption.OnLoad;
-                        bmp.EndInit();
-                        bmp.Freeze();
-                        img = bmp;
+                        img = DecodeCover(picBytes, 0);
+                        thumb = DecodeCover(picBytes, 68);
                     }
                 }
                 catch { }
@@ -193,22 +224,36 @@ namespace AuroraPlayer
                     if (_currentIndex < 0 || _currentIndex >= PlayingList.Count) return;
                     if (!PlayingList[_currentIndex].Path.Equals(artPath, StringComparison.OrdinalIgnoreCase)) return;
 
+                    if (thumb != null && !string.IsNullOrEmpty(cacheKey))
+                    {
+                        TrackItem.CoverCache[cacheKey] = thumb;
+
+                        foreach (var track in PlayingList)
+                        {
+                            if (string.Equals(track.CoverCacheKey, cacheKey, StringComparison.OrdinalIgnoreCase))
+                            {
+                                track.NotifyCoverChanged();
+                            }
+                        }
+                    }
+
                     if (img != null)
                     {
-                        AlbumImage.Source = img; AlbumImage.Opacity = 1;
-                        MiniAlbumImage.Source = img; MiniAlbumImage.Opacity = 1;
+                        AlbumImage.Source = img;
+                        AlbumImage.Opacity = 1;
+                        MiniAlbumImage.Source = img;
+                        MiniAlbumImage.Opacity = 1;
                         AlbumIcon.Visibility = Visibility.Collapsed;
                         MiniAlbumIcon.Visibility = Visibility.Collapsed;
                     }
-                    else
+                    else if (currentCover == null)
                     {
-                        AlbumImage.Opacity = 0; MiniAlbumImage.Opacity = 0;
+                        AlbumImage.Opacity = 0;
+                        MiniAlbumImage.Opacity = 0;
                         AlbumIcon.Visibility = Visibility.Visible;
                         MiniAlbumIcon.Visibility = Visibility.Visible;
                     }
 
-                    // Корректируем позицию, только если сессия та же, трек на паузе (не играет)
-                    // и позицию действительно сбросило около 0.
                     if (seekSeconds > 0 &&
                         !isFfmpegStream &&
                         !_isPlaying &&
@@ -221,9 +266,6 @@ namespace AuroraPlayer
                                           ?? -1;
                         if (actualPos < 0 || Math.Abs(actualPos - expectedPos) > 0.5)
                         {
-                            FfmpegService.AppendDecodeLog(
-                                $"LOAD post-art reseek file='{artPath}' " +
-                                $"expected='{expectedPos:F3}' actual='{actualPos:F3}'");
                             ApplyTrackSeek(t, seekSeconds);
                         }
                     }
@@ -239,5 +281,4 @@ namespace AuroraPlayer
         }
     }
 }
-
 #nullable restore

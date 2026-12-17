@@ -633,28 +633,28 @@
                                 <DropShadowEffect Color="{DynamicResource Accent2Color}" BlurRadius="4" ShadowDepth="0" Opacity="0.35"/>
                             </TextBlock.Effect>
                         </TextBlock>
-                        <Grid Margin="0,0,-24,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Background="{DynamicResource CyanBrushDim}" CornerRadius="10"
+                                <Grid Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Background="{DynamicResource CyanBrushDim}" CornerRadius="10"
                                     BorderBrush="{DynamicResource CyanBrushDim}"
                                     BorderThickness="1" Padding="8,3" Margin="0,0,6,0">
-                                <TextBlock x:Name="TagGenre" Text="" Foreground="{DynamicResource CyanBrush}"
-                                           FontSize="10" FontWeight="Normal"
-                                           MaxWidth="110" TextTrimming="CharacterEllipsis"/>
-                            </Border>
-                            <Border Grid.Column="1" HorizontalAlignment="Left"
+                                        <TextBlock x:Name="TagGenre" Text="STEREO" Foreground="{DynamicResource CyanBrush}"
+                                           FontSize="9.5" FontWeight="Normal"
+                                           MaxWidth="140" TextTrimming="CharacterEllipsis"/>
+                                    </Border>
+                                    <Border Grid.Column="1" HorizontalAlignment="Left"
                                     Background="{DynamicResource Accent2BrushDim}" CornerRadius="10"
                                     BorderBrush="{DynamicResource Accent2BrushDim}"
-                                    BorderThickness="1" Padding="8,3">
-                                <local:MarqueeText x:Name="TagBitrate" Text="" ViewportWidth="400" AlwaysScroll="True" Foreground="{DynamicResource Accent2Brush}"
-                                               FontSize="8.5" FontWeight="Normal"
-                                               VerticalAlignment="Center"/>
-                            </Border>
-                        </Grid>
-                    </StackPanel>
+                                    BorderThickness="1" Padding="8,3" MaxWidth="150">
+                                        <local:MarqueeText x:Name="TagBitrate" Text="" AlwaysScroll="False" Foreground="{DynamicResource Accent2Brush}"
+                                                   FontSize="9" FontWeight="Normal"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
 
                     <Button Grid.Column="3" x:Name="HeartBtn" Style="{StaticResource GhostButton}"
                             Width="36" Height="36" VerticalAlignment="Top" Click="Heart_Click">

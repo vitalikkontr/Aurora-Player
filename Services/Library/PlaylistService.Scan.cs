@@ -14,20 +14,8 @@ using IOPath = System.IO.Path;
 
 namespace AuroraPlayer
 {
-    /// <summary>
-    /// Отвечает за формирование и наполнение плейлиста:
-    /// чтение тегов, добавление файлов/папок/CUE.
-    /// </summary>
     public partial class PlaylistService
     {
-        /// <summary>
-        /// Асинхронно сканирует папку, возвращает все треки (CUE имеют приоритет).
-        /// Папка перебирается за один проход, теги читаются параллельно.
-        /// progress: Total == 0 — идёт поиск файлов (Done = сколько аудио найдено),
-        /// Total &gt; 0 — чтение тегов (готово / всего).
-        /// preserveStructure: true — треки получают GroupPath (папки в плейлисте);
-        /// false — плоский список в том же порядке, без папок.
-        /// </summary>
         public async Task<(List<TrackItem> Tracks, HashSet<string> CoveredFiles)> ScanFolderAsync(
             string folderPath, HashSet<string>? existingPaths, int startIndex,
             IProgress<(int Done, int Total)>? progress = null,
@@ -41,7 +29,7 @@ namespace AuroraPlayer
             {
                 RecurseSubdirectories = true,
                 IgnoreInaccessible = true,
-                MaxRecursionDepth = 32,   // защита от циклических ссылок/junction
+                MaxRecursionDepth = 32,
             };
 
             return await Task.Run(() =>
@@ -74,10 +62,6 @@ namespace AuroraPlayer
             }, cancellationToken);
         }
 
-        /// <summary>
-        /// Асинхронно строит треки из списка отдельных файлов (выбор в диалоге, drag-and-drop).
-        /// Файлы .cue разворачиваются в треки, остальные читаются параллельно.
-        /// </summary>
         public Task<(List<TrackItem> Tracks, HashSet<string> CoveredFiles)> ScanFilesAsync(
             IEnumerable<string> files, HashSet<string>? existingPaths, int startIndex,
             IProgress<(int Done, int Total)>? progress = null,
@@ -147,8 +131,6 @@ namespace AuroraPlayer
             int total = files.Length;
             progress?.Report((0, total));
 
-            // Один файл с ошибкой не должен ломать загрузку всей папки;
-            // порядок треков сохраняется (результат пишется по индексу).
             int baseIndex = safeStart + tracks.Count;
             var built = new TrackItem?[total];
             int done = 0;
@@ -176,7 +158,6 @@ namespace AuroraPlayer
 
                 int d = Interlocked.Increment(ref done);
 
-                // Не чаще ~10 раз в секунду — иначе очередь сообщений UI забивается
                 long now = Environment.TickCount64;
                 long prev = Interlocked.Read(ref lastReportTicks);
                 if (d == total || (now - prev >= 100 && Interlocked.CompareExchange(ref lastReportTicks, now, prev) == prev))
@@ -185,6 +166,19 @@ namespace AuroraPlayer
 
             foreach (var t in built)
                 if (t != null) tracks.Add(t);
+
+            // ─── РАСПРОСТРАНЯЕМ НАЙДЕННЫЕ ОБЛОЖКИ НА ВСЕ ТРЕКИ ИЗ ТОЙ ЖЕ ПАПКИ ───
+            foreach (var group in tracks.GroupBy(t => t.CoverCacheKey))
+            {
+                if (!string.IsNullOrEmpty(group.Key) && TrackItem.CoverCache.TryGetValue(group.Key, out var folderCover))
+                {
+                    foreach (var t in group)
+                    {
+                        if (t.CoverImage == null)
+                            t.CoverImage = folderCover;
+                    }
+                }
+            }
 
             ScanLog($"Готово: cue={cueFiles.Count} (за {cueMs} мс), аудио={total}, треков={tracks.Count}, всего {swTotal.ElapsedMilliseconds} мс");
             return (tracks, coveredFiles);

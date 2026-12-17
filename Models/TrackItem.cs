@@ -18,7 +18,7 @@ namespace AuroraPlayer
         private string _path = "";
         private string _title = "";
         private string _artist = "";
-        private string _genre = ""; // <--- Добавлено поле жанра
+        private string _genre = "";
         private string _duration = "—";
         private string _format = "";
         private int _index;
@@ -27,7 +27,6 @@ namespace AuroraPlayer
         private string? _coverCacheKey;
         private BitmapSource? _coverDirect;
 
-        // Новые поля качества звука
         private int _bitrate;
         private int _sampleRate;
         private int _bitsPerSample;
@@ -93,7 +92,6 @@ namespace AuroraPlayer
             set => SetField(ref _color2, value ?? "#2D1B4E");
         }
 
-        /// <summary>Битрейт в kbps (например: 320, 1040)</summary>
         public int Bitrate
         {
             get => _bitrate;
@@ -104,7 +102,6 @@ namespace AuroraPlayer
             }
         }
 
-        /// <summary>Частота дискретизации в Гц (например: 44100, 48000, 96000)</summary>
         public int SampleRate
         {
             get => _sampleRate;
@@ -115,7 +112,6 @@ namespace AuroraPlayer
             }
         }
 
-        /// <summary>Разрядность звука (например: 16, 24 бит)</summary>
         public int BitsPerSample
         {
             get => _bitsPerSample;
@@ -126,10 +122,6 @@ namespace AuroraPlayer
             }
         }
 
-        /// <summary>
-        /// Готовая красивая строка качества для UI.
-        /// Например: "MP3 • 320 kbps • 44.1 kHz" или "FLAC • 24-bit • 96.0 kHz • 2450 kbps"
-        /// </summary>
         public string AudioInfo
         {
             get => _audioInfo;
@@ -140,7 +132,6 @@ namespace AuroraPlayer
         {
             var parts = new List<string>();
 
-            // Убрали формат, оставляем только разрядность, частоту и битрейт
             if (_bitsPerSample > 0)
                 parts.Add($"{_bitsPerSample}-bit");
 
@@ -158,9 +149,6 @@ namespace AuroraPlayer
             AudioInfo = string.Join(" • ", parts);
         }
 
-        /// <summary>
-        /// Обложка из тегов. Null — показывать градиентную заглушку.
-        /// </summary>
         public BitmapSource? CoverImage
         {
             get
@@ -200,7 +188,6 @@ namespace AuroraPlayer
             }
         }
 
-        /// <summary>Ключ кэша обложек (обычно путь к папке альбома).</summary>
         public string? CoverCacheKey
         {
             get => Volatile.Read(ref _coverCacheKey);
@@ -214,6 +201,19 @@ namespace AuroraPlayer
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CoverImage));
             }
+        }
+
+        /// <summary>
+        /// Принудительно уведомляет UI об обновлении обложки (когда она загрузилась в кэш).
+        /// </summary>
+        public void NotifyCoverChanged()
+        {
+            if (Application.Current?.Dispatcher != null && !Application.Current.Dispatcher.CheckAccess())
+            {
+                Application.Current.Dispatcher.BeginInvoke(new Action(NotifyCoverChanged));
+                return;
+            }
+            OnPropertyChanged(nameof(CoverImage));
         }
 
         public static readonly ConcurrentDictionary<string, BitmapSource> CoverCache =
@@ -236,15 +236,9 @@ namespace AuroraPlayer
             }
         }
 
-        // ─── Структура папок ──────────────────────────────────────────────────────
-
         private string _groupPath = "";
         private bool _isGroupStart;
 
-        /// <summary>
-        /// Папка трека относительно добавленной корневой папки, включая её имя:
-        /// «Музыка\Исполнитель\Альбом». Пусто — отдельный файл, добавленный без папки.
-        /// </summary>
         public string GroupPath
         {
             get => _groupPath;
@@ -259,21 +253,17 @@ namespace AuroraPlayer
             }
         }
 
-        /// <summary>Открыт из Проводника: не сохраняется и заменяется при следующем таком открытии.</summary>
         public bool IsTemporary { get; set; }
 
-        /// <summary>Первый трек подряд идущей группы одной папки — над ним рисуется заголовок папки.</summary>
         public bool IsGroupStart
         {
             get => _isGroupStart;
             set => SetField(ref _isGroupStart, value);
         }
 
-        /// <summary>Имя папки (последний сегмент пути) для заголовка группы.</summary>
         public string GroupTitle =>
             _groupPath.Length == 0 ? "Отдельные файлы" : _groupPath[(_groupPath.LastIndexOf('\\') + 1)..];
 
-        /// <summary>Путь к папке выше: «Музыка › Исполнитель».</summary>
         public string GroupParent
         {
             get
@@ -283,7 +273,6 @@ namespace AuroraPlayer
             }
         }
 
-        /// <summary>Отступ заголовка по глубине вложенности папки.</summary>
         public Thickness GroupMargin
         {
             get
@@ -295,7 +284,6 @@ namespace AuroraPlayer
             }
         }
 
-        // CUE: смещение внутри большого файла (TimeSpan.Zero = обычный файл)
         public TimeSpan CueStart { get; set; } = TimeSpan.Zero;
         public TimeSpan CueEnd { get; set; } = TimeSpan.Zero;
         public bool IsCue { get; set; } = false;
