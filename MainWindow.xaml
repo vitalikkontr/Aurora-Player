@@ -168,12 +168,16 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="RenderTransform">
-                                    <Setter.Value><ScaleTransform ScaleX="1.06" ScaleY="1.06"/></Setter.Value>
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1.06" ScaleY="1.06"/>
+                                    </Setter.Value>
                                 </Setter>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="bd" Property="RenderTransform">
-                                    <Setter.Value><ScaleTransform ScaleX="0.95" ScaleY="0.95"/></Setter.Value>
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.95" ScaleY="0.95"/>
+                                    </Setter.Value>
                                 </Setter>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -206,7 +210,9 @@
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="bd" Property="RenderTransform">
-                                    <Setter.Value><ScaleTransform ScaleX="0.92" ScaleY="0.92"/></Setter.Value>
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.92" ScaleY="0.92"/>
+                                    </Setter.Value>
                                 </Setter>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -413,226 +419,236 @@
                     <GradientStop Color="#0A0F1A" Offset="1"/>
                 </LinearGradientBrush>
             </Border.Background>
-        <Border CornerRadius="20" ClipToBounds="True">
-        <Grid x:Name="RootGrid">
+            <Border CornerRadius="20" ClipToBounds="True">
+                <Grid x:Name="RootGrid">
 
-            <Grid x:Name="FullPlayerDecor">
-            <Ellipse Width="300" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    <Grid x:Name="FullPlayerDecor">
+                        <Ellipse Width="300" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top"
                      Margin="-80,-80,0,0" Opacity="0.15">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="{DynamicResource Accent1Color}" Offset="0"/>
-                        <GradientStop Color="Transparent" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
-            <Ellipse Width="220" Height="220" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="{DynamicResource Accent1Color}" Offset="0"/>
+                                    <GradientStop Color="Transparent" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <Ellipse Width="220" Height="220" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                      Margin="0,0,-50,-50" Opacity="0.12">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="{DynamicResource Accent2Color}" Offset="0"/>
-                        <GradientStop Color="Transparent" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
-            <Border CornerRadius="20" BorderThickness="1">
-                <Border.BorderBrush>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="{DynamicResource Accent1Color}" Offset="0"/>
-                        <GradientStop Color="{DynamicResource Accent2Color}" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.BorderBrush>
-            </Border>
-            </Grid>
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="{DynamicResource Accent2Color}" Offset="0"/>
+                                    <GradientStop Color="Transparent" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <Border CornerRadius="20" BorderThickness="1">
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="{DynamicResource Accent1Color}" Offset="0"/>
+                                    <GradientStop Color="{DynamicResource Accent2Color}" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                        </Border>
+                    </Grid>
 
-            <Grid x:Name="FullPlayer" Visibility="Visible">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="48"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="36"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="12"/>
-                </Grid.RowDefinitions>
+                    <Grid x:Name="FullPlayer" Visibility="Visible">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="48"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="36"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="12"/>
+                        </Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseDown"
+                        <Border Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseDown"
                         CornerRadius="20,20,0,0">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
-                            <Ellipse Width="8" Height="8" Fill="{DynamicResource Accent1Brush}" Opacity="0.8" Margin="0,0,5,0">
-                                <Ellipse.Effect>
-                                    <DropShadowEffect Color="{DynamicResource Accent1Color}" BlurRadius="3" ShadowDepth="0"/>
-                                </Ellipse.Effect>
-                            </Ellipse>
-                            <TextBlock Text="AURORA PLAYER" FontFamily="Syne" FontSize="10" FontWeight="Bold"
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource Accent1Brush}" Opacity="0.8" Margin="0,0,5,0">
+                                        <Ellipse.Effect>
+                                            <DropShadowEffect Color="{DynamicResource Accent1Color}" BlurRadius="3" ShadowDepth="0"/>
+                                        </Ellipse.Effect>
+                                    </Ellipse>
+                                    <TextBlock Text="AURORA PLAYER" FontFamily="Syne" FontSize="10" FontWeight="Bold"
                                        VerticalAlignment="Center">
-                                <TextBlock.Foreground>
-                                    <LinearGradientBrush x:Name="LogoGradient" StartPoint="0,0" EndPoint="1,0">
-                                        <GradientStop x:Name="LogoStop0" Color="#FFFF2255" Offset="0"/>
-                                        <GradientStop x:Name="LogoStop1" Color="#FFAA44FF" Offset="0.5"/>
-                                        <GradientStop x:Name="LogoStop2" Color="#FF2277FF" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </TextBlock.Foreground>
-                                <TextBlock.Effect>
-                                    <DropShadowEffect x:Name="LogoGlow" Color="#FFFF2255" BlurRadius="3" ShadowDepth="0" Opacity="0.95"/>
-                                </TextBlock.Effect>
-                                <TextBlock.Triggers>
-                                    <EventTrigger RoutedEvent="TextBlock.Loaded">
-                                        <BeginStoryboard>
-                                            <Storyboard RepeatBehavior="Forever">
-                                                <DoubleAnimationUsingKeyFrames
+                                        <TextBlock.Foreground>
+                                            <LinearGradientBrush x:Name="LogoGradient" StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop x:Name="LogoStop0" Color="#FFFF2255" Offset="0"/>
+                                                <GradientStop x:Name="LogoStop1" Color="#FFAA44FF" Offset="0.5"/>
+                                                <GradientStop x:Name="LogoStop2" Color="#FF2277FF" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </TextBlock.Foreground>
+                                        <TextBlock.Effect>
+                                            <DropShadowEffect x:Name="LogoGlow" Color="#FFFF2255" BlurRadius="3" ShadowDepth="0" Opacity="0.95"/>
+                                        </TextBlock.Effect>
+                                        <TextBlock.Triggers>
+                                            <EventTrigger RoutedEvent="TextBlock.Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever">
+                                                        <DoubleAnimationUsingKeyFrames
                                                     Storyboard.TargetName="LogoGlow"
                                                     Storyboard.TargetProperty="BlurRadius"
                                                     RepeatBehavior="Forever">
-                                                    <LinearDoubleKeyFrame KeyTime="0:0:0"   Value="6"/>
-                                                    <LinearDoubleKeyFrame KeyTime="0:0:1.8" Value="16"/>
-                                                    <LinearDoubleKeyFrame KeyTime="0:0:3.6" Value="6"/>
-                                                </DoubleAnimationUsingKeyFrames>
-                                                <DoubleAnimationUsingKeyFrames
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:0"   Value="6"/>
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:1.8" Value="16"/>
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:3.6" Value="6"/>
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
                                                     Storyboard.TargetName="LogoGlow"
                                                     Storyboard.TargetProperty="Opacity"
                                                     RepeatBehavior="Forever">
-                                                    <LinearDoubleKeyFrame KeyTime="0:0:0"   Value="0.6"/>
-                                                    <LinearDoubleKeyFrame KeyTime="0:0:1.8" Value="1.0"/>
-                                                    <LinearDoubleKeyFrame KeyTime="0:0:3.6" Value="0.6"/>
-                                                </DoubleAnimationUsingKeyFrames>
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </EventTrigger>
-                                </TextBlock.Triggers>
-                            </TextBlock>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,12,0">
-                            <Button x:Name="ColorThemeBtn" Style="{StaticResource GhostButton}" Width="28" Height="28"
-                                    Margin="2,0" ToolTip="Цвета интерфейса" Click="ColorTheme_Click">
-                                <Path x:Name="ThemeIconPath" Data="M12,2 C6.48,2 2,6.48 2,12 C2,17.52 6.48,22 12,22 C12.55,22 13,21.55 13,21 C13,20.74 12.9,20.51 12.74,20.33 C12.59,20.16 12.5,19.94 12.5,19.69 C12.5,19.14 12.95,18.69 13.5,18.69 L15.5,18.69 C18.54,18.69 21,16.23 21,13.19 C21,7.14 17.52,2 12,2 Z M6.5,13 C5.67,13 5,12.33 5,11.5 C5,10.67 5.67,10 6.5,10 C7.33,10 8,10.67 8,11.5 C8,12.33 7.33,13 6.5,13 Z M9.5,9 C8.67,9 8,8.33 8,7.5 C8,6.67 8.67,6 9.5,6 C10.33,6 11,6.67 11,7.5 C11,8.33 10.33,9 9.5,9 Z M14.5,9 C13.67,9 13,8.33 13,7.5 C13,6.67 13.67,6 14.5,6 C15.33,6 16,6.67 16,7.5 C16,8.33 15.33,9 14.5,9 Z M17.5,13 C16.67,13 16,12.33 16,11.5 C16,10.67 16.67,10 17.5,10 C18.33,10 19,10.67 19,11.5 C19,12.33 18.33,13 17.5,13 Z"
-                                      Fill="{DynamicResource Accent1Brush}" Opacity="0.75"/>
-                            </Button>
-                            <Button x:Name="AudioDeviceBtn" Style="{StaticResource GhostButton}" Width="28" Height="28"
-                                    Margin="2,0" ToolTip="Устройство вывода" Click="AudioDevice_Click">
-                                <Path x:Name="AudioDevicePath"
-                                      Data="M3,9 L3,15 L7,15 L12,20 L12,4 L7,9 Z M15,9.5 C16.1,10.7 16.8,12.3 16.8,14 C16.8,15.7 16.1,17.3 15,18.5 M17.5,7 C19.4,9 20.5,11.4 20.5,14 C20.5,16.6 19.4,19 17.5,21"
-                                      Stroke="{DynamicResource Accent1Brush}" Opacity="0.65" StrokeThickness="1.3" Fill="Transparent"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                            </Button>
-                            <Button Style="{StaticResource GhostButton}" Width="28" Height="28"
-                                    Margin="2,0" ToolTip="О программе" Click="About_Click">
-                                <Path Data="M12,2 A10,10 0 1,0 12,22 A10,10 0 0,0 12,2 Z M12,7 A1.2,1.2 0 1,1 12,9.4 A1.2,1.2 0 0,1 12,7 Z M12,11 L12,17"
-                                      Stroke="{DynamicResource Accent1Brush}" Opacity="0.65" StrokeThickness="1.4"
-                                      Fill="Transparent" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Button>
-                            <Button x:Name="MiniBtn" Style="{StaticResource GhostButton}"
-                                    Width="28" Height="28" Margin="2,0"
-                                    ToolTip="Переключить мини-плеер" Click="MiniMode_Click">
-                                <Path Data="M4,12 H20" Stroke="#70A89FFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Button>
-                            <Button Style="{StaticResource GhostButton}" Width="28" Height="28"
-                                    Margin="2,0" Click="Minimize_Click">
-                                <Path Data="M6,12 H18" Stroke="#70FFFFFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Button>
-                            <Button Style="{StaticResource GhostButton}" Width="28" Height="28"
-                                    Margin="2,0" Click="Close_Click">
-                                <Path Data="M7,7 L17,17 M17,7 L7,17" Stroke="{DynamicResource Accent2Brush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <Grid Grid.Row="1" Margin="20,0,20,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Background="{DynamicResource Accent1BrushSel}" CornerRadius="10"
-                    BorderBrush="{DynamicResource Accent1BrushDim}" BorderThickness="1" Padding="10,3"
-                    VerticalAlignment="Center">
-                        <TextBlock x:Name="FormatBadge" Text="-" Foreground="#A89FFF"
-                           FontFamily="Syne" FontSize="10" FontWeight="Bold"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
-                        VerticalAlignment="Center" x:Name="EqPanel">
-                        <Rectangle x:Name="Eq1" Width="3" Height="8"  RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent1Brush}" VerticalAlignment="Bottom"/>
-                        <Rectangle x:Name="Eq2" Width="3" Height="14" RadiusX="1" RadiusY="1" Margin="1,0" Fill="#9B7FFF" VerticalAlignment="Bottom"/>
-                        <Rectangle x:Name="Eq3" Width="3" Height="10" RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent2Brush}" VerticalAlignment="Bottom"/>
-                        <Rectangle x:Name="Eq4" Width="3" Height="16" RadiusX="1" RadiusY="1" Margin="1,0" Fill="#FF85C5" VerticalAlignment="Bottom"/>
-                        <Rectangle x:Name="Eq5" Width="3" Height="6"  RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent1Brush}" VerticalAlignment="Bottom"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <Button Style="{StaticResource GhostButton}" Width="32" Height="32"
-                        Margin="2,0" ToolTip="Открыть папку" Click="OpenFolder_Click">
-                            <Path Data="M3,7 Q3,5 5,5 H9.5 L11.5,7 H19 Q21,7 21,9 V17 Q21,19 19,19 H5 Q3,19 3,17 Z"
-                          Fill="Transparent" Stroke="#70A89FFF" StrokeThickness="1.5" StrokeLineJoin="Round"/>
-                        </Button>
-                        <Button Style="{StaticResource GhostButton}" Width="32" Height="32"
-                        Margin="2,0" ToolTip="Добавить файлы" Click="OpenFiles_Click">
-                            <Path Data="M12,5 V19 M5,12 H19" Stroke="#70A89FFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                        </Button>
-                    </StackPanel>
-                    <Border Width="18" Height="26" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
-                </Grid>
-
-                <Grid Grid.Row="2" Margin="20,0,20,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="80"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Width="80" Height="80" CornerRadius="14">
-                        <Border.Effect>
-                            <DropShadowEffect Color="{DynamicResource Accent1Color}" BlurRadius="4" ShadowDepth="0" Opacity="0.4"/>
-                        </Border.Effect>
-                        <Border CornerRadius="14" ClipToBounds="True">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#1A1A3E" Offset="0"/>
-                                    <GradientStop Color="#2D1B4E" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Grid>
-                                <Image x:Name="AlbumImage" Stretch="UniformToFill" Opacity="0"/>
-                                <TextBlock x:Name="AlbumIcon" Text="♪" FontSize="42"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Foreground="#40A89FFF"/>
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:0"   Value="0.6"/>
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:1.8" Value="1.0"/>
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:3.6" Value="0.6"/>
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </TextBlock.Triggers>
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,12,0">
+                                    <Button x:Name="ColorThemeBtn" Style="{StaticResource GhostButton}" Width="28" Height="28"
+                                           Margin="2,0" ToolTip="Цвета интерфейса" Click="ColorTheme_Click">
+                                        <Path x:Name="ThemeIconPath" Data="M12,2 C6.48,2 2,6.48 2,12 C2,17.52 6.48,22 12,22 C12.55,22 13,21.55 13,21 C13,20.74 12.9,20.51 12.74,20.33 C12.59,20.16 12.5,19.94 12.5,19.69 C12.5,19.14 12.95,18.69 13.5,18.69 L15.5,18.69 C18.54,18.69 21,16.23 21,13.19 C21,7.14 17.52,2 12,2 Z M6.5,13 C5.67,13 5,12.33 5,11.5 C5,10.67 5.67,10 6.5,10 C7.33,10 8,10.67 8,11.5 C8,12.33 7.33,13 6.5,13 Z M9.5,9 C8.67,9 8,8.33 8,7.5 C8,6.67 8.67,6 9.5,6 C10.33,6 11,6.67 11,7.5 C11,8.33 10.33,9 9.5,9 Z M14.5,9 C13.67,9 13,8.33 13,7.5 C13,6.67 13.67,6 14.5,6 C15.33,6 16,6.67 16,7.5 C16,8.33 15.33,9 14.5,9 Z M17.5,13 C16.67,13 16,12.33 16,11.5 C16,10.67 16.67,10 17.5,10 C18.33,10 19,10.67 19,11.5 C19,12.33 18.33,13 17.5,13 Z"
+                                             Fill="{DynamicResource Accent1Brush}" Opacity="0.75"/>
+                                    </Button>
+                                    <Button x:Name="AudioDeviceBtn" Style="{StaticResource GhostButton}" Width="28" Height="28"
+                                           Margin="2,0" ToolTip="Устройство вывода" Click="AudioDevice_Click">
+                                        <Path x:Name="AudioDevicePath"
+                                             Data="M3,9 L3,15 L7,15 L12,20 L12,4 L7,9 Z M15,9.5 C16.1,10.7 16.8,12.3 16.8,14 C16.8,15.7 16.1,17.3 15,18.5 M17.5,7 C19.4,9 20.5,11.4 20.5,14 C20.5,16.6 19.4,19 17.5,21"
+                                             Stroke="{DynamicResource Accent1Brush}" Opacity="0.65" StrokeThickness="1.3" Fill="Transparent"
+                                             StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                    </Button>
+                                    <Button Style="{StaticResource GhostButton}" Width="28" Height="28"
+                                           Margin="2,0" ToolTip="О программе" Click="About_Click">
+                                        <Path Data="M12,2 A10,10 0 1,0 12,22 A10,10 0 0,0 12,2 Z M12,7 A1.2,1.2 0 1,1 12,9.4 A1.2,1.2 0 0,1 12,7 Z M12,11 L12,17"
+                                             Stroke="{DynamicResource Accent1Brush}" Opacity="0.65" StrokeThickness="1.4"
+                                             Fill="Transparent" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    </Button>
+                                    <Button x:Name="MiniBtn" Style="{StaticResource GhostButton}"
+        Width="28" Height="28" Margin="2,0"
+        ToolTip="Переключить мини-плеер" Click="MiniMode_Click">
+                                        <Border Width="18" Height="19"
+            BorderBrush="{DynamicResource Accent1Brush}" Opacity="0.65"
+            BorderThickness="1.4" CornerRadius="2.5">
+                                            <Border Width="8" Height="8"
+                Background="{DynamicResource Accent1Brush}" CornerRadius="1"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2"/>
+                                        </Border>
+                                    </Button>
+                                    <Button Style="{StaticResource GhostButton}" Width="28" Height="28"
+                                           Margin="2,0" Click="Minimize_Click">
+                                        <Path Data="M0,0 H12" Stroke="#70FFFFFF" StrokeThickness="1.5"
+                                             StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Button>
+                                    <Button Style="{StaticResource GhostButton}" Width="28" Height="28"
+                                           Margin="2,0" Click="Close_Click">
+                                        <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource Accent2Brush}" StrokeThickness="1.5"
+                                             StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Button>
+                                </StackPanel>
                             </Grid>
                         </Border>
-                    </Border>
 
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="10,0,6,0">
-                        <TextBlock x:Name="SongTitle" Text="Выберите музыку"
+                        <Grid Grid.Row="1" Margin="20,0,20,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="{DynamicResource Accent1BrushSel}" CornerRadius="10"
+                    BorderBrush="{DynamicResource Accent1BrushDim}" BorderThickness="1" Padding="10,3"
+                    VerticalAlignment="Center">
+                                <TextBlock x:Name="FormatBadge" Text="-" Foreground="#A89FFF"
+                           FontFamily="Syne" FontSize="10" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
+                        VerticalAlignment="Center" x:Name="EqPanel">
+                                <Rectangle x:Name="Eq1" Width="3" Height="8"  RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent1Brush}" VerticalAlignment="Bottom"/>
+                                <Rectangle x:Name="Eq2" Width="3" Height="14" RadiusX="1" RadiusY="1" Margin="1,0" Fill="#9B7FFF" VerticalAlignment="Bottom"/>
+                                <Rectangle x:Name="Eq3" Width="3" Height="10" RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent2Brush}" VerticalAlignment="Bottom"/>
+                                <Rectangle x:Name="Eq4" Width="3" Height="16" RadiusX="1" RadiusY="1" Margin="1,0" Fill="#FF85C5" VerticalAlignment="Bottom"/>
+                                <Rectangle x:Name="Eq5" Width="3" Height="6"  RadiusX="1" RadiusY="1" Margin="1,0" Fill="{DynamicResource Accent1Brush}" VerticalAlignment="Bottom"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <Button Style="{StaticResource GhostButton}" Width="32" Height="32"
+                        Margin="2,0" ToolTip="Открыть папку" Click="OpenFolder_Click">
+                                    <Path Data="M3,7 Q3,5 5,5 H9.5 L11.5,7 H19 Q21,7 21,9 V17 Q21,19 19,19 H5 Q3,19 3,17 Z"
+                          Fill="Transparent" Stroke="#70A89FFF" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                                </Button>
+                                <Button Style="{StaticResource GhostButton}" Width="32" Height="32"
+                        Margin="2,0" ToolTip="Добавить файлы" Click="OpenFiles_Click">
+                                    <Path Data="M12,5 V19 M5,12 H19" Stroke="#70A89FFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Button>
+                            </StackPanel>
+                            <Border Width="18" Height="26" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
+                        </Grid>
+
+                        <Grid Grid.Row="2" Margin="20,0,20,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Width="80" Height="80" CornerRadius="14">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="{DynamicResource Accent1Color}" BlurRadius="4" ShadowDepth="0" Opacity="0.4"/>
+                                </Border.Effect>
+                                <Border CornerRadius="14" ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#1A1A3E" Offset="0"/>
+                                            <GradientStop Color="#2D1B4E" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Grid>
+                                        <Image x:Name="AlbumImage" Stretch="UniformToFill" Opacity="0"/>
+                                        <TextBlock x:Name="AlbumIcon" Text="♪" FontSize="42"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="#40A89FFF"/>
+                                    </Grid>
+                                </Border>
+                            </Border>
+
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="10,0,6,0">
+                                <TextBlock x:Name="SongTitle" Text="Выберите музыку"
                                    FontFamily="Syne" FontSize="14" FontWeight="Bold"
                                    TextTrimming="CharacterEllipsis">
-                            <TextBlock.Foreground>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#C0B8FF" Offset="0"/>
-                                    <GradientStop Color="#FF8CC8" Offset="1"/>
-                                </LinearGradientBrush>
-                            </TextBlock.Foreground>
-                            <TextBlock.Effect>
-                                <DropShadowEffect Color="{DynamicResource Accent1Color}" BlurRadius="3" ShadowDepth="0" Opacity="0.5"/>
-                            </TextBlock.Effect>
-                        </TextBlock>
-                        <TextBlock x:Name="SongArtist" Text="Исполнитель"
+                                    <TextBlock.Foreground>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#C0B8FF" Offset="0"/>
+                                            <GradientStop Color="#FF8CC8" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </TextBlock.Foreground>
+                                    <TextBlock.Effect>
+                                        <DropShadowEffect Color="{DynamicResource Accent1Color}" BlurRadius="3" ShadowDepth="0" Opacity="0.5"/>
+                                    </TextBlock.Effect>
+                                </TextBlock>
+                                <TextBlock x:Name="SongArtist" Text="Исполнитель"
                                    Foreground="#80FFFFFF" FontFamily="DM Sans" FontSize="11"
                                    Margin="0,3,0,7" TextTrimming="CharacterEllipsis">
-                            <TextBlock.Effect>
-                                <DropShadowEffect Color="{DynamicResource Accent2Color}" BlurRadius="4" ShadowDepth="0" Opacity="0.35"/>
-                            </TextBlock.Effect>
-                        </TextBlock>
+                                    <TextBlock.Effect>
+                                        <DropShadowEffect Color="{DynamicResource Accent2Color}" BlurRadius="4" ShadowDepth="0" Opacity="0.35"/>
+                                    </TextBlock.Effect>
+                                </TextBlock>
                                 <Grid Margin="0,2,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -656,29 +672,29 @@
                                 </Grid>
                             </StackPanel>
 
-                    <Button Grid.Column="3" x:Name="HeartBtn" Style="{StaticResource GhostButton}"
+                            <Button Grid.Column="3" x:Name="HeartBtn" Style="{StaticResource GhostButton}"
                             Width="36" Height="36" VerticalAlignment="Top" Click="Heart_Click">
-                        <TextBlock x:Name="HeartIcon" Text="♡" FontSize="18" Foreground="#50FFFFFF"/>
-                    </Button>
-                </Grid>
+                                <TextBlock x:Name="HeartIcon" Text="♡" FontSize="18" Foreground="#50FFFFFF"/>
+                            </Button>
+                        </Grid>
 
-                <Canvas Grid.Row="3" x:Name="VisualizerCanvas" Margin="20,0,20,0" Height="36" ClipToBounds="True"/>
+                        <Canvas Grid.Row="3" x:Name="VisualizerCanvas" Margin="20,0,20,0" Height="36" ClipToBounds="True"/>
 
-                <Grid Grid.Row="4" Margin="20,6,20,0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition/>
-                            <ColumnDefinition/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="CurrentTime" Text="0:00" Foreground="#50FFFFFF" FontSize="11" FontFamily="DM Sans"/>
-                        <TextBlock x:Name="TotalTime"   Text="0:00" Foreground="#50FFFFFF" FontSize="11"
+                        <Grid Grid.Row="4" Margin="20,6,20,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="CurrentTime" Text="0:00" Foreground="#50FFFFFF" FontSize="11" FontFamily="DM Sans"/>
+                                <TextBlock x:Name="TotalTime"   Text="0:00" Foreground="#50FFFFFF" FontSize="11"
                                    FontFamily="DM Sans" HorizontalAlignment="Right" Grid.Column="1"/>
-                    </Grid>
-                    <Slider Grid.Row="1" x:Name="ProgressSlider" Style="{StaticResource AuroraSlider}"
+                            </Grid>
+                            <Slider Grid.Row="1" x:Name="ProgressSlider" Style="{StaticResource AuroraSlider}"
                             Minimum="0" Maximum="100" Value="0" Margin="0,6,0,0"
                             IsEnabled="False"
                             ValueChanged="ProgressSlider_ValueChanged"
@@ -686,215 +702,215 @@
                             PreviewMouseLeftButtonUp="ProgressSlider_MouseUp"
                             Thumb.DragStarted="ProgressSlider_DragStarted"
                             Thumb.DragCompleted="ProgressSlider_DragCompleted"/>
-                </Grid>
+                        </Grid>
 
-                <Grid Grid.Row="5" Margin="16,10,16,4">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition/>
-                    </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" x:Name="ShuffleBtn" Style="{StaticResource GhostButton}"
+                        <Grid Grid.Row="5" Margin="16,10,16,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" x:Name="ShuffleBtn" Style="{StaticResource GhostButton}"
                             Width="36" Height="36" HorizontalAlignment="Right" Click="Shuffle_Click">
-                        <Path x:Name="ShufflePath"
+                                <Path x:Name="ShufflePath"
                               Data="M16,3 L21,3 L21,8 M4,20 L21,3 M21,16 L21,21 L16,21 M15,15 L21,21 M4,4 L9,9"
                               Stroke="{DynamicResource CyanBrushDim}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
-                    </Button>
-                    <Button Grid.Column="1" Style="{StaticResource GhostButton}"
+                            </Button>
+                            <Button Grid.Column="1" Style="{StaticResource GhostButton}"
                             Width="34" Height="34" Margin="4,0" Click="Prev_Click">
-                        <Canvas Width="22" Height="22">
-                            <Polygon Points="18,2 8,11 18,20" Fill="#AAFFFFFF"/>
-                            <Rectangle Canvas.Left="4" Canvas.Top="2" Width="2.5" Height="18" Fill="#AAFFFFFF" RadiusX="1" RadiusY="1"/>
-                        </Canvas>
-                    </Button>
-                    <Button x:Name="PlayBtn" Grid.Column="2" Style="{StaticResource PlayButton}" Click="PlayPause_Click">
-                        <Canvas x:Name="PlayIcon" Width="24" Height="24">
-                            <Polygon Points="6,3 21,12 6,21" Fill="White"/>
-                        </Canvas>
-                    </Button>
-                    <Button Grid.Column="3" Style="{StaticResource GhostButton}"
+                                <Canvas Width="22" Height="22">
+                                    <Polygon Points="18,2 8,11 18,20" Fill="#AAFFFFFF"/>
+                                    <Rectangle Canvas.Left="4" Canvas.Top="2" Width="2.5" Height="18" Fill="#AAFFFFFF" RadiusX="1" RadiusY="1"/>
+                                </Canvas>
+                            </Button>
+                            <Button x:Name="PlayBtn" Grid.Column="2" Style="{StaticResource PlayButton}" Click="PlayPause_Click">
+                                <Canvas x:Name="PlayIcon" Width="24" Height="24">
+                                    <Polygon Points="6,3 21,12 6,21" Fill="White"/>
+                                </Canvas>
+                            </Button>
+                            <Button Grid.Column="3" Style="{StaticResource GhostButton}"
                             Width="34" Height="34" Margin="4,0" Click="Next_Click">
-                        <Canvas Width="22" Height="22">
-                            <Polygon Points="4,2 14,11 4,20" Fill="#AAFFFFFF"/>
-                            <Rectangle Canvas.Left="15.5" Canvas.Top="2" Width="2.5" Height="18" Fill="#AAFFFFFF" RadiusX="1" RadiusY="1"/>
-                        </Canvas>
-                    </Button>
-                    <Button Grid.Column="4" x:Name="RepeatBtn" Style="{StaticResource GhostButton}"
+                                <Canvas Width="22" Height="22">
+                                    <Polygon Points="4,2 14,11 4,20" Fill="#AAFFFFFF"/>
+                                    <Rectangle Canvas.Left="15.5" Canvas.Top="2" Width="2.5" Height="18" Fill="#AAFFFFFF" RadiusX="1" RadiusY="1"/>
+                                </Canvas>
+                            </Button>
+                            <Button Grid.Column="4" x:Name="RepeatBtn" Style="{StaticResource GhostButton}"
                             Width="36" Height="36" HorizontalAlignment="Left" Click="Repeat_Click">
-                        <Path x:Name="RepeatPath"
+                                <Path x:Name="RepeatPath"
                               Data="M17,1 L21,5 L17,9 M3,11 L3,9 A4,4,0,0,1,7,5 L21,5 M7,23 L3,19 L7,15 M21,13 L21,15 A4,4,0,0,1,17,19 L3,19"
                               Stroke="{DynamicResource Accent1BrushDim}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
-                    </Button>
-                </Grid>
+                            </Button>
+                        </Grid>
 
-                <Grid Grid.Row="6" Margin="16,0,16,2">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+                        <Grid Grid.Row="6" Margin="16,0,16,2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="#0C1A1A3E" CornerRadius="12"
+                            <Border Grid.Row="0" Background="#0C1A1A3E" CornerRadius="12"
                             BorderBrush="{DynamicResource Accent1BrushSel}" BorderThickness="1" Margin="0,0,0,4"
                             MouseLeftButtonDown="EqPanel_MouseDown"
                             MouseMove="EqPanel_MouseMove"
                             MouseLeftButtonUp="EqPanel_MouseUp">
-                        <StackPanel x:Name="EqContainer" Visibility="Collapsed" Margin="8,6,8,6"/>
-                    </Border>
+                                <StackPanel x:Name="EqContainer" Visibility="Collapsed" Margin="8,6,8,6"/>
+                            </Border>
 
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
 
-                        <Button Style="{StaticResource GhostButton}"
+                                <Button Style="{StaticResource GhostButton}"
                                 Width="60" Height="28" Margin="0,0,6,0"
                                 Click="EqToggle_Click" ToolTip="Эквалайзер">
-                            <TextBlock x:Name="EqToggleText" Text="EQ ▼"
+                                    <TextBlock x:Name="EqToggleText" Text="EQ ▼"
                                        Foreground="#7C6BFF"
                                        FontFamily="Syne" FontSize="9" FontWeight="Bold"
                                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock.Effect>
-                                    <DropShadowEffect x:Name="EqGlowEffect" Color="#7C6BFF" BlurRadius="4" ShadowDepth="0" Opacity="0.9"/>
-                                </TextBlock.Effect>
-                            </TextBlock>
-                        </Button>
+                                        <TextBlock.Effect>
+                                            <DropShadowEffect x:Name="EqGlowEffect" Color="#7C6BFF" BlurRadius="4" ShadowDepth="0" Opacity="0.9"/>
+                                        </TextBlock.Effect>
+                                    </TextBlock>
+                                </Button>
 
-                        <Button x:Name="SurroundBtn" Style="{StaticResource GhostButton}"
+                                <Button x:Name="SurroundBtn" Style="{StaticResource GhostButton}"
                                 Width="80" Height="28" Click="Surround_Click" ToolTip="Объёмный звук 3D">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Path x:Name="SurroundPath"
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Path x:Name="SurroundPath"
                                       Data="M2,8 Q2,4 5,4 Q8,4 8,8 L8,12 Q8,16 5,16 Q2,16 2,12 Z M10,6 Q14,8 14,10 Q14,12 10,14 M16,4 Q22,7 22,10 Q22,13 16,16"
                                       Stroke="{DynamicResource CyanBrush}" StrokeThickness="1.4"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       Fill="Transparent" Width="18" Height="18" Stretch="Uniform" Opacity="0.28">
-                                    <Path.Effect>
-                                        <DropShadowEffect x:Name="SurroundIconGlow" Color="{DynamicResource CyanColor}" BlurRadius="0" ShadowDepth="0" Opacity="0.0"/>
-                                    </Path.Effect>
-                                </Path>
-                                <TextBlock x:Name="Surround3DText" Text="3D" Foreground="{DynamicResource CyanBrush}" FontFamily="Syne"
+                                            <Path.Effect>
+                                                <DropShadowEffect x:Name="SurroundIconGlow" Color="{DynamicResource CyanColor}" BlurRadius="0" ShadowDepth="0" Opacity="0.0"/>
+                                            </Path.Effect>
+                                        </Path>
+                                        <TextBlock x:Name="Surround3DText" Text="3D" Foreground="{DynamicResource CyanBrush}" FontFamily="Syne"
                                            FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="4,0,0,0">
-                                    <TextBlock.Effect>
-                                        <DropShadowEffect x:Name="SurroundGlow" Color="{DynamicResource CyanColor}" BlurRadius="6" ShadowDepth="0" Opacity="0.9"/>
-                                    </TextBlock.Effect>
-                                </TextBlock>
-                            </StackPanel>
-                        </Button>
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect x:Name="SurroundGlow" Color="{DynamicResource CyanColor}" BlurRadius="6" ShadowDepth="0" Opacity="0.9"/>
+                                            </TextBlock.Effect>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Button>
 
-                        <Button x:Name="VizBtn" Style="{StaticResource GhostButton}"
+                                <Button x:Name="VizBtn" Style="{StaticResource GhostButton}"
                                 Width="72" Height="28" Margin="6,0,0,0"
                                 Click="VizBtn_Click" ToolTip="Визуализатор">
-                            <StackPanel Orientation="Horizontal"
+                                    <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Canvas Width="15" Height="12" VerticalAlignment="Center" Margin="0,0,4,0">
-                                    <Rectangle x:Name="VizBar1" Canvas.Left="0"  Canvas.Bottom="0" Width="2.5" Height="5"  RadiusX="1" RadiusY="1" Fill="#FF6BB5"/>
-                                    <Rectangle x:Name="VizBar2" Canvas.Left="4"  Canvas.Bottom="0" Width="2.5" Height="12" RadiusX="1" RadiusY="1" Fill="#FF6BB5"/>
-                                    <Rectangle x:Name="VizBar3" Canvas.Left="8"  Canvas.Bottom="0" Width="2.5" Height="8"  RadiusX="1" RadiusY="1" Fill="#7C6BFF"/>
-                                    <Rectangle x:Name="VizBar4" Canvas.Left="12" Canvas.Bottom="0" Width="2.5" Height="4"  RadiusX="1" RadiusY="1" Fill="#7C6BFF"/>
-                                </Canvas>
-                                <TextBlock x:Name="VizBtnText" Text="VIZ" FontFamily="Syne" FontSize="9" FontWeight="Bold"
+                                        <Canvas Width="15" Height="12" VerticalAlignment="Center" Margin="0,0,4,0">
+                                            <Rectangle x:Name="VizBar1" Canvas.Left="0"  Canvas.Bottom="0" Width="2.5" Height="5"  RadiusX="1" RadiusY="1" Fill="#FF6BB5"/>
+                                            <Rectangle x:Name="VizBar2" Canvas.Left="4"  Canvas.Bottom="0" Width="2.5" Height="12" RadiusX="1" RadiusY="1" Fill="#FF6BB5"/>
+                                            <Rectangle x:Name="VizBar3" Canvas.Left="8"  Canvas.Bottom="0" Width="2.5" Height="8"  RadiusX="1" RadiusY="1" Fill="#7C6BFF"/>
+                                            <Rectangle x:Name="VizBar4" Canvas.Left="12" Canvas.Bottom="0" Width="2.5" Height="4"  RadiusX="1" RadiusY="1" Fill="#7C6BFF"/>
+                                        </Canvas>
+                                        <TextBlock x:Name="VizBtnText" Text="VIZ" FontFamily="Syne" FontSize="9" FontWeight="Bold"
                                            Foreground="#FF6BB5" VerticalAlignment="Center">
-                                    <TextBlock.Effect>
-                                        <DropShadowEffect x:Name="VizGlowEffect" Color="#FF6BB5" BlurRadius="4" ShadowDepth="0" Opacity="0.9"/>
-                                    </TextBlock.Effect>
-                                </TextBlock>
-                            </StackPanel>
-                        </Button>
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect x:Name="VizGlowEffect" Color="#FF6BB5" BlurRadius="4" ShadowDepth="0" Opacity="0.9"/>
+                                            </TextBlock.Effect>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Button>
 
-                        <Button x:Name="MixerToggleBtn" Style="{StaticResource GhostButton}"
+                                <Button x:Name="MixerToggleBtn" Style="{StaticResource GhostButton}"
                                 Width="60" Height="28" Margin="6,0,0,0"
                                 Click="MixerToggle_Click" ToolTip="Канальный микшер">
-                            <TextBlock x:Name="MixerToggleText" Text="MIX ▼"
+                                    <TextBlock x:Name="MixerToggleText" Text="MIX ▼"
                                        Foreground="#00E5CC"
                                        FontFamily="Syne" FontSize="9" FontWeight="Bold"
                                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock.Effect>
-                                    <DropShadowEffect x:Name="MixGlowEffect" Color="#00E5CC" BlurRadius="4" ShadowDepth="0" Opacity="0.9"/>
-                                </TextBlock.Effect>
-                            </TextBlock>
-                        </Button>
+                                        <TextBlock.Effect>
+                                            <DropShadowEffect x:Name="MixGlowEffect" Color="#00E5CC" BlurRadius="4" ShadowDepth="0" Opacity="0.9"/>
+                                        </TextBlock.Effect>
+                                    </TextBlock>
+                                </Button>
 
-                    </StackPanel>
-                    <Border Width="18" Height="26" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
+                            </StackPanel>
+                            <Border Width="18" Height="26" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
 
-                    <StackPanel x:Name="MixerContainer" Grid.Row="2"
+                            <StackPanel x:Name="MixerContainer" Grid.Row="2"
                                 Visibility="Collapsed"
                                 Background="#14FFFFFF"
                                 Margin="0,4,0,0">
-                        <StackPanel.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="10"/>
-                            </Style>
-                        </StackPanel.Resources>
-                    </StackPanel>
-                </Grid>
+                                <StackPanel.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="10"/>
+                                    </Style>
+                                </StackPanel.Resources>
+                            </StackPanel>
+                        </Grid>
 
-                <Grid Grid.Row="7" Margin="20,0,20,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition/>
-                        <ColumnDefinition Width="36"/>
-                    </Grid.ColumnDefinitions>
-                    <Path Grid.Column="0" x:Name="VolumeIcon"
+                        <Grid Grid.Row="7" Margin="20,0,20,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="36"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" x:Name="VolumeIcon"
                           Data="M11,5 L6,9 L2,9 L2,15 L6,15 L11,19 Z M15.54,8.46 A5,5,0,0,1,15.54,15.54 M19.07,4.93 A10,10,0,0,1,19.07,19.07"
                           Stroke="#40A89FFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
                           Width="18" Height="18" Stretch="Uniform" Margin="0,0,10,0"
                           Cursor="Hand" MouseLeftButtonDown="VolumeIcon_Click"/>
-                    <Slider Grid.Column="1" x:Name="VolumeSlider" Style="{StaticResource VolumeSlider}"
+                            <Slider Grid.Column="1" x:Name="VolumeSlider" Style="{StaticResource VolumeSlider}"
                             Minimum="0" Maximum="100" Value="75" ValueChanged="Volume_Changed"
                             IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5"/>
-                    <TextBlock Grid.Column="2" x:Name="VolumeText" Text="75%" Foreground="#50FFFFFF"
+                            <TextBlock Grid.Column="2" x:Name="VolumeText" Text="75%" Foreground="#50FFFFFF"
                                FontSize="11" FontFamily="DM Sans" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                </Grid>
+                        </Grid>
 
-                <Border Grid.Row="8" Margin="0,0,0,0" BorderThickness="0,1,0,0" BorderBrush="#0DFFFFFF">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                        <Border Grid.Row="8" Margin="0,0,0,0" BorderThickness="0,1,0,0" BorderBrush="#0DFFFFFF">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
-                        <Grid Grid.Row="0" Margin="16,8,16,2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                                <Grid Grid.Row="0" Margin="16,8,16,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
 
-                            <ScrollViewer x:Name="TabsScroll" Grid.Column="0"
+                                    <ScrollViewer x:Name="TabsScroll" Grid.Column="0"
                                           HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
                                           PreviewMouseWheel="TabsScroll_PreviewMouseWheel">
-                                <ItemsControl x:Name="TabsItemsControl" ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=Window}}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <!-- ✚ DnD: добавили AllowDrop/DragOver/Drop -->
-                                            <Border CornerRadius="6" Margin="0,0,4,0" Padding="8,3"
+                                        <ItemsControl x:Name="TabsItemsControl" ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=Window}}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <!-- ✚ DnD: добавили AllowDrop/DragOver/Drop -->
+                                                    <Border CornerRadius="6" Margin="0,0,4,0" Padding="8,3"
                                                     Background="{DynamicResource Accent1BrushDim}"
                                                     BorderBrush="{DynamicResource Accent1BrushSel}" BorderThickness="1"
                                                     AllowDrop="True"
                                                     DragOver="TabItem_DragOver"
                                                     Drop="TabItem_Drop">
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <!-- Значок звука: музыка играет из этой вкладки (приглушён на паузе) -->
-                                                    <Path x:Name="TabSoundIcon" Visibility="Collapsed" Width="10" Height="10" Stretch="Uniform"
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <!-- Значок звука: музыка играет из этой вкладки (приглушён на паузе) -->
+                                                            <Path x:Name="TabSoundIcon" Visibility="Collapsed" Width="10" Height="10" Stretch="Uniform"
                                                           Margin="0,0,5,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                                           Data="M3,9 L3,15 L7,15 L12,20 L12,4 L7,9 Z M15.5,9.5 C16.7,10.8 16.7,13.2 15.5,14.5 M18,7 C20.4,9.6 20.4,14.4 18,17"
                                                           Fill="{DynamicResource CyanBrush}" Stroke="{DynamicResource CyanBrush}"
                                                           StrokeThickness="1.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                                           ToolTip="Из этой вкладки играет музыка"/>
-                                                    <Grid>
-                                                        <Button x:Name="TabTitleBtn" Content="{Binding Title}"
+                                                            <Grid>
+                                                                <Button x:Name="TabTitleBtn" Content="{Binding Title}"
                                                                 Style="{StaticResource GhostButton}"
                                                                 Foreground="#C0B8FF" FontSize="10"
                                                                 Click="Tab_Click" Tag="{Binding}"
                                                                 ToolTip="Двойной клик — переименовать"
                                                                 PreviewMouseLeftButtonDown="TabTitle_PreviewMouseLeftButtonDown"/>
-                                                        <TextBox x:Name="TabEditBox" Visibility="Collapsed"
+                                                                <TextBox x:Name="TabEditBox" Visibility="Collapsed"
                                                                  Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                                  MinWidth="60" MaxLength="30"
                                                                  Background="Transparent" BorderThickness="0"
@@ -903,161 +919,161 @@
                                                                  IsVisibleChanged="TabEditBox_IsVisibleChanged"
                                                                  LostFocus="TabEditBox_LostFocus"
                                                                  KeyDown="TabEditBox_KeyDown"/>
-                                                    </Grid>
-                                                    <Button Content="✕" Style="{StaticResource GhostButton}"
+                                                            </Grid>
+                                                            <Button Content="✕" Style="{StaticResource GhostButton}"
                                                             Width="14" Height="14" FontSize="8" Foreground="#80FFFFFF"
                                                             Click="CloseTab_Click" Tag="{Binding}" Margin="4,0,0,0"/>
-                                                </StackPanel>
-                                            </Border>
-                                            <DataTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding IsPlayingSource}" Value="True">
-                                                    <Setter TargetName="TabSoundIcon" Property="Visibility" Value="Visible"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding IsSourcePaused}" Value="True">
-                                                    <Setter TargetName="TabSoundIcon" Property="Opacity" Value="0.4"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding IsEditing}" Value="True">
-                                                    <Setter TargetName="TabTitleBtn" Property="Visibility" Value="Collapsed"/>
-                                                    <Setter TargetName="TabEditBox" Property="Visibility" Value="Visible"/>
-                                                </DataTrigger>
-                                            </DataTemplate.Triggers>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPlayingSource}" Value="True">
+                                                            <Setter TargetName="TabSoundIcon" Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsSourcePaused}" Value="True">
+                                                            <Setter TargetName="TabSoundIcon" Property="Opacity" Value="0.4"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                            <Setter TargetName="TabTitleBtn" Property="Visibility" Value="Collapsed"/>
+                                                            <Setter TargetName="TabEditBox" Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
 
-                            <Button Grid.Column="1" Content="+" Style="{StaticResource GhostButton}"
+                                    <Button Grid.Column="1" Content="+" Style="{StaticResource GhostButton}"
                             Width="26" Height="26" FontSize="20" Foreground="{DynamicResource CyanBrush}"
                             ToolTip="Новая вкладка" Click="AddTab_Click" Margin="4,0,0,0"/>
-                        </Grid>
+                                </Grid>
 
-                        <Grid Grid.Row="1" Margin="20,6,20,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" x:Name="PlaylistHeader" Text=""
+                                <Grid Grid.Row="1" Margin="20,6,20,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" x:Name="PlaylistHeader" Text=""
                                Foreground="#40A89FFF" FontFamily="Syne" FontSize="10" FontWeight="Bold"
                                VerticalAlignment="Center"/>
-                            <!-- Полоса прогресса загрузки плейлиста (видна только во время сканирования) -->
-                            <ProgressBar x:Name="ScanProgress" Grid.Column="0" Grid.ColumnSpan="2"
+                                    <!-- Полоса прогресса загрузки плейлиста (видна только во время сканирования) -->
+                                    <ProgressBar x:Name="ScanProgress" Grid.Column="0" Grid.ColumnSpan="2"
                                          Height="3" VerticalAlignment="Bottom" Margin="0,0,0,-4"
                                          BorderThickness="0" Background="#18FFFFFF"
                                          Foreground="{DynamicResource CyanBrush}"
                                          Minimum="0" Maximum="1" IsIndeterminate="True"
                                          Visibility="Collapsed" IsHitTestVisible="False"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button x:Name="AlbumModeButton" Style="{StaticResource GhostButton}"
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Button x:Name="AlbumModeButton" Style="{StaticResource GhostButton}"
                                         Width="26" Height="26" Click="AlbumMode_Click" Margin="0,0,2,0" Opacity="0.4"
                                         ToolTip="Режим: всё подряд (нажмите — играть по альбомам, не выходя из папки трека)">
-                                    <Path Data="M4,8 L4,18 L16,18 L16,8 Z M7,5 L19,5 L19,15 M12,13 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+                                            <Path Data="M4,8 L4,18 L16,18 L16,8 Z M7,5 L19,5 L19,15 M12,13 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
                                           Stroke="{DynamicResource Accent2BrushDim}" StrokeThickness="1.4" StrokeLineJoin="Round"/>
-                                </Button>
-                                <Button x:Name="LibraryButton" Style="{StaticResource GhostButton}"
+                                        </Button>
+                                        <Button x:Name="LibraryButton" Style="{StaticResource GhostButton}"
                                         Width="26" Height="26" Click="LibraryToggle_Click" Margin="0,0,2,0" Opacity="0.6"
                                         ToolTip="Библиотека: дерево папок (клик — перейти, двойной клик — подготовить на паузе)">
-                                    <Path Data="M5,6 L5,18 M5,9 L10,9 M5,16 L10,16 M10,7 L19,7 L19,11 L10,11 Z M10,14 L19,14 L19,18 L10,18 Z"
+                                            <Path Data="M5,6 L5,18 M5,9 L10,9 M5,16 L10,16 M10,7 L19,7 L19,11 L10,11 Z M10,14 L19,14 L19,18 L10,18 Z"
                                           Stroke="{DynamicResource Accent2BrushDim}" StrokeThickness="1.4" StrokeLineJoin="Round"/>
-                                </Button>
-                                <Button x:Name="FoldersButton" Style="{StaticResource GhostButton}"
+                                        </Button>
+                                        <Button x:Name="FoldersButton" Style="{StaticResource GhostButton}"
                                         Width="26" Height="26" Click="FoldersToggle_Click" Margin="0,0,2,0"
                                         ToolTip="Структура папок: показана (нажмите, чтобы скрыть заголовки)">
-                                    <Path Data="M4,7 L10,7 L12,9 L20,9 L20,18 L4,18 Z" Stroke="{DynamicResource Accent2BrushDim}"
+                                            <Path Data="M4,7 L10,7 L12,9 L20,9 L20,18 L4,18 Z" Stroke="{DynamicResource Accent2BrushDim}"
                                           StrokeThickness="1.4" StrokeLineJoin="Round"/>
-                                </Button>
-                                <Button Style="{StaticResource GhostButton}"
+                                        </Button>
+                                        <Button Style="{StaticResource GhostButton}"
                                         Width="26" Height="26" Click="ClearPlaylist_Click" ToolTip="Очистить">
-                                    <Path Data="M18,6 L6,18 M6,6 L18,18" Stroke="{DynamicResource Accent2BrushDim}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                </Button>
-                            </StackPanel>
-                        </Grid>
+                                            <Path Data="M18,6 L6,18 M6,6 L18,18" Stroke="{DynamicResource Accent2BrushDim}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
 
-                        <!-- ✚ DnD: Grid с почти невидимым фоном (alpha=1): в окне с AllowsTransparency полностью прозрачные пиксели пропускают drop «сквозь» окно -->
-                        <Grid Grid.Row="2" AllowDrop="True" Background="#01000000"
+                                <!-- ✚ DnD: Grid с почти невидимым фоном (alpha=1): в окне с AllowsTransparency полностью прозрачные пиксели пропускают drop «сквозь» окно -->
+                                <Grid Grid.Row="2" AllowDrop="True" Background="#01000000"
                               DragOver="PlaylistArea_DragOver"
                               Drop="PlaylistArea_Drop">
-                            <Grid.RowDefinitions>
-                                <RowDefinition x:Name="LibraryRow" Height="0"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition x:Name="LibraryRow" Height="0"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
 
-                            <!-- Библиотека: дерево папок активного плейлиста (открывается кнопкой в шапке списка) -->
-                            <Border x:Name="LibraryPanel" Grid.Row="0" Visibility="Collapsed" CornerRadius="12"
+                                    <!-- Библиотека: дерево папок активного плейлиста (открывается кнопкой в шапке списка) -->
+                                    <Border x:Name="LibraryPanel" Grid.Row="0" Visibility="Collapsed" CornerRadius="12"
                                     Background="#10FFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" Padding="4">
-                                <Grid>
-                                    <TextBlock x:Name="LibraryEmpty" Text="Папок пока нет — добавьте папку с музыкой"
+                                        <Grid>
+                                            <TextBlock x:Name="LibraryEmpty" Text="Папок пока нет — добавьте папку с музыкой"
                                                Foreground="#50FFFFFF" FontSize="11" TextWrapping="Wrap"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                TextAlignment="Center" Visibility="Collapsed"/>
-                                    <TreeView x:Name="LibraryTree" Style="{StaticResource LibTree}"
+                                            <TreeView x:Name="LibraryTree" Style="{StaticResource LibTree}"
                                               TreeViewItem.Expanded="LibraryTree_ExpandChanged"
                                               TreeViewItem.Collapsed="LibraryTree_ExpandChanged">
-                                        <TreeView.Resources>
-                                            <Style TargetType="TreeViewItem">
-                                                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
-                                                <Setter Property="Padding" Value="0"/>
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="TreeViewItem">
-                                                            <StackPanel>
-                                                                <Border x:Name="Bd" CornerRadius="6" Background="Transparent" Padding="2,3">
-                                                                    <Grid>
-                                                                        <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="16"/>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                        </Grid.ColumnDefinitions>
-                                                                        <ToggleButton x:Name="Expander" Style="{StaticResource LibExpander}"
+                                                <TreeView.Resources>
+                                                    <Style TargetType="TreeViewItem">
+                                                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                                        <Setter Property="Padding" Value="0"/>
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="TreeViewItem">
+                                                                    <StackPanel>
+                                                                        <Border x:Name="Bd" CornerRadius="6" Background="Transparent" Padding="2,3">
+                                                                            <Grid>
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="16"/>
+                                                                                    <ColumnDefinition Width="*"/>
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <ToggleButton x:Name="Expander" Style="{StaticResource LibExpander}"
                                                                                       ClickMode="Press"
                                                                                       IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"/>
-                                                                        <ContentPresenter Grid.Column="1" ContentSource="Header"/>
-                                                                    </Grid>
-                                                                </Border>
-                                                                <ItemsPresenter x:Name="ItemsHost" Margin="14,0,0,0" Visibility="Collapsed"/>
-                                                            </StackPanel>
-                                                            <ControlTemplate.Triggers>
-                                                                <Trigger Property="IsExpanded" Value="True">
-                                                                    <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible"/>
-                                                                </Trigger>
-                                                                <Trigger Property="HasItems" Value="False">
-                                                                    <Setter TargetName="Expander" Property="Visibility" Value="Hidden"/>
-                                                                </Trigger>
-                                                                <Trigger Property="IsSelected" Value="True">
-                                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Accent1BrushSel}"/>
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </Style>
-                                        </TreeView.Resources>
-                                        <TreeView.ItemTemplate>
-                                            <HierarchicalDataTemplate ItemsSource="{Binding Children}">
-                                                <Border Background="Transparent" Padding="2,1" Cursor="Hand"
+                                                                                <ContentPresenter Grid.Column="1" ContentSource="Header"/>
+                                                                            </Grid>
+                                                                        </Border>
+                                                                        <ItemsPresenter x:Name="ItemsHost" Margin="14,0,0,0" Visibility="Collapsed"/>
+                                                                    </StackPanel>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsExpanded" Value="True">
+                                                                            <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible"/>
+                                                                        </Trigger>
+                                                                        <Trigger Property="HasItems" Value="False">
+                                                                            <Setter TargetName="Expander" Property="Visibility" Value="Hidden"/>
+                                                                        </Trigger>
+                                                                        <Trigger Property="IsSelected" Value="True">
+                                                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Accent1BrushSel}"/>
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                    </Style>
+                                                </TreeView.Resources>
+                                                <TreeView.ItemTemplate>
+                                                    <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                                        <Border Background="Transparent" Padding="2,1" Cursor="Hand"
                                                         MouseLeftButtonDown="LibraryNode_MouseDown">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding Name}" Foreground="White" FontSize="12"
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding Name}" Foreground="White" FontSize="12"
                                                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding TrackCount}" Foreground="#50FFFFFF"
+                                                                <TextBlock Grid.Column="1" Text="{Binding TrackCount}" Foreground="#50FFFFFF"
                                                                    FontSize="10" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                                    </Grid>
-                                                </Border>
-                                            </HierarchicalDataTemplate>
-                                        </TreeView.ItemTemplate>
-                                    </TreeView>
-                                </Grid>
-                            </Border>
+                                                            </Grid>
+                                                        </Border>
+                                                    </HierarchicalDataTemplate>
+                                                </TreeView.ItemTemplate>
+                                            </TreeView>
+                                        </Grid>
+                                    </Border>
 
-                            <GridSplitter x:Name="LibrarySplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"
+                                    <GridSplitter x:Name="LibrarySplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"
                                           VerticalAlignment="Center" Background="Transparent" Cursor="SizeNS"
                                           ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
                                           DragCompleted="LibrarySplitter_DragCompleted"
                                           Visibility="Collapsed"/>
-                            <ListBox x:Name="TrackList" Grid.Row="2"
+                                    <ListBox x:Name="TrackList" Grid.Row="2"
                      Background="Transparent" BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ScrollViewer.CanContentScroll="True"
@@ -1075,249 +1091,249 @@
                      DragLeave="TrackList_DragLeave"
                      Drop="TrackList_Drop"
                      Margin="12,0,12,0">
-                                <ListBox.Template>
-                                    <ControlTemplate TargetType="ListBox">
-                                        <ScrollViewer Style="{StaticResource AuroraScrollViewer}" CanContentScroll="True">
-                                            <ItemsPresenter/>
-                                        </ScrollViewer>
-                                    </ControlTemplate>
-                                </ListBox.Template>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="8,6">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="28"/>
-                                                <ColumnDefinition Width="38"/>
-                                                <ColumnDefinition/>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding Index}" Foreground="#40FFFFFF"
+                                        <ListBox.Template>
+                                            <ControlTemplate TargetType="ListBox">
+                                                <ScrollViewer Style="{StaticResource AuroraScrollViewer}" CanContentScroll="True">
+                                                    <ItemsPresenter/>
+                                                </ScrollViewer>
+                                            </ControlTemplate>
+                                        </ListBox.Template>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="8,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="28"/>
+                                                        <ColumnDefinition Width="38"/>
+                                                        <ColumnDefinition/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Index}" Foreground="#40FFFFFF"
                                                FontSize="12" FontFamily="DM Sans" VerticalAlignment="Center"
                                                HorizontalAlignment="Center"/>
-                                            <Border Grid.Column="1" Width="34" Height="34" CornerRadius="8" Margin="0,0,10,0">
-                                                <Border.Background>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                        <GradientStop Color="{Binding Color1, Converter={StaticResource StrToColor}}" Offset="0"/>
-                                                        <GradientStop Color="{Binding Color2, Converter={StaticResource StrToColor}}" Offset="1"/>
-                                                    </LinearGradientBrush>
-                                                </Border.Background>
-                                                <Grid>
-                                                    <TextBlock Text="♪" FontSize="16" HorizontalAlignment="Center"
+                                                    <Border Grid.Column="1" Width="34" Height="34" CornerRadius="8" Margin="0,0,10,0">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                <GradientStop Color="{Binding Color1, Converter={StaticResource StrToColor}}" Offset="0"/>
+                                                                <GradientStop Color="{Binding Color2, Converter={StaticResource StrToColor}}" Offset="1"/>
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                        <Grid>
+                                                            <TextBlock Text="♪" FontSize="16" HorizontalAlignment="Center"
                                                                VerticalAlignment="Center" Foreground="#40FFFFFF"
                                                                Visibility="{Binding CoverImage, Converter={StaticResource NullToVis}}"/>
-                                                    <Image Source="{Binding CoverImage}" Stretch="UniformToFill"
+                                                            <Image Source="{Binding CoverImage}" Stretch="UniformToFill"
                                                            Visibility="{Binding CoverImage, Converter={StaticResource NotNullToVis}}"
                                                            RenderOptions.BitmapScalingMode="HighQuality"/>
-                                                </Grid>
-                                            </Border>
-                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Title}" Foreground="White" FontSize="13"
+                                                        </Grid>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" Foreground="White" FontSize="13"
                                                            FontWeight="Normal" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding Artist}" Foreground="#50FFFFFF"
+                                                        <TextBlock Text="{Binding Artist}" Foreground="#50FFFFFF"
                                                            FontSize="11" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                            <Border Grid.Column="3" Background="#0AFFFFFF" CornerRadius="4"
+                                                    </StackPanel>
+                                                    <Border Grid.Column="3" Background="#0AFFFFFF" CornerRadius="4"
                                                     Padding="5,2" Margin="6,0">
-                                                <TextBlock Text="{Binding Format}" Foreground="#50FFFFFF" FontSize="9" FontWeight="Normal"/>
-                                            </Border>
-                                            <TextBlock Grid.Column="4" Text="{Binding Duration}" Foreground="#50FFFFFF"
+                                                        <TextBlock Text="{Binding Format}" Foreground="#50FFFFFF" FontSize="9" FontWeight="Normal"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="4" Text="{Binding Duration}" Foreground="#50FFFFFF"
                                                        FontSize="11" FontFamily="DM Sans" VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Grid>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
 
-                    </Grid>
-                </Border>
+                            </Grid>
+                        </Border>
 
-                <Border Grid.Row="9" Height="14" Background="#08FFFFFF" Cursor="SizeNS"
+                        <Border Grid.Row="9" Height="14" Background="#08FFFFFF" Cursor="SizeNS"
                         MouseLeftButtonDown="PlaylistResize_MouseDown"
                         MouseMove="PlaylistResize_MouseMove"
                         MouseLeftButtonUp="PlaylistResize_MouseUp">
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
-                        <Rectangle Width="36" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#40FFFFFF" Margin="2,0"/>
-                    </StackPanel>
-                </Border>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
+                                <Rectangle Width="36" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#40FFFFFF" Margin="2,0"/>
+                            </StackPanel>
+                        </Border>
 
-            </Grid>
+                    </Grid>
 
-            <!-- ══════════════════ MINI PLAYER ══════════════════ -->
-            <Border x:Name="MiniPlayer" Visibility="Collapsed"
+                    <!-- ══════════════════ MINI PLAYER ══════════════════ -->
+                    <Border x:Name="MiniPlayer" Visibility="Collapsed"
                     CornerRadius="26" ClipToBounds="True"
                     MouseLeftButtonDown="MiniPlayer_MouseLeftButtonDown">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#0E0E22" Offset="0"/>
-                        <GradientStop Color="#12101E" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.Background>
-                <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="3"/>
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="34"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="8"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Grid.ColumnSpan="6"
-                            Background="Transparent"
-                            MouseLeftButtonDown="MiniPlayer_DragMove"/>
-
-                    <Border Grid.Column="0" Width="10" VerticalAlignment="Stretch"
-                            Background="Transparent" Cursor="SizeAll">
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <Rectangle Width="2" Height="2" Fill="#30FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
-                            <Rectangle Width="2" Height="2" Fill="#30FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
-                            <Rectangle Width="2" Height="2" Fill="#30FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Column="1" Width="28" Height="28" CornerRadius="7" ClipToBounds="True"
-                            VerticalAlignment="Center">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#1A1A3E" Offset="0"/>
-                                <GradientStop Color="#2D1B4E" Offset="1"/>
+                                <GradientStop Color="#0E0E22" Offset="0"/>
+                                <GradientStop Color="#12101E" Offset="1"/>
                             </LinearGradientBrush>
                         </Border.Background>
                         <Grid>
-                            <Image x:Name="MiniAlbumImage" Stretch="UniformToFill" Opacity="0"/>
-                            <TextBlock x:Name="MiniAlbumIcon" Text="♪" FontSize="16"
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="3"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="34"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="8"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Grid.ColumnSpan="6"
+                            Background="Transparent"
+                            MouseLeftButtonDown="MiniPlayer_DragMove"/>
+
+                                <Border Grid.Column="0" Width="10" VerticalAlignment="Stretch"
+                            Background="Transparent" Cursor="SizeAll">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <Rectangle Width="2" Height="2" Fill="#30FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
+                                        <Rectangle Width="2" Height="2" Fill="#30FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
+                                        <Rectangle Width="2" Height="2" Fill="#30FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Width="28" Height="28" CornerRadius="7" ClipToBounds="True"
+                            VerticalAlignment="Center">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#1A1A3E" Offset="0"/>
+                                            <GradientStop Color="#2D1B4E" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Grid>
+                                        <Image x:Name="MiniAlbumImage" Stretch="UniformToFill" Opacity="0"/>
+                                        <TextBlock x:Name="MiniAlbumIcon" Text="♪" FontSize="16"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Foreground="#40A89FFF"/>
-                        </Grid>
-                    </Border>
+                                    </Grid>
+                                </Border>
 
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,4,0">
-                        <TextBlock x:Name="MiniTitle" Text="Aurora Player"
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,4,0">
+                                    <TextBlock x:Name="MiniTitle" Text="Aurora Player"
                                    FontFamily="Syne" FontSize="10" FontWeight="Bold"
                                    TextTrimming="CharacterEllipsis">
-                            <TextBlock.Foreground>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#C0B8FF" Offset="0"/>
-                                    <GradientStop Color="#FF8CC8" Offset="1"/>
-                                </LinearGradientBrush>
-                            </TextBlock.Foreground>
-                            <TextBlock.Effect>
-                                <DropShadowEffect Color="{DynamicResource Accent1Color}" BlurRadius="3" ShadowDepth="0" Opacity="0.5"/>
-                            </TextBlock.Effect>
-                        </TextBlock>
-                        <TextBlock x:Name="MiniArtist" Text="Исполнитель"
+                                        <TextBlock.Foreground>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#C0B8FF" Offset="0"/>
+                                                <GradientStop Color="#FF8CC8" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </TextBlock.Foreground>
+                                        <TextBlock.Effect>
+                                            <DropShadowEffect Color="{DynamicResource Accent1Color}" BlurRadius="3" ShadowDepth="0" Opacity="0.5"/>
+                                        </TextBlock.Effect>
+                                    </TextBlock>
+                                    <TextBlock x:Name="MiniArtist" Text="Исполнитель"
                                    Foreground="#80FFFFFF" FontFamily="DM Sans" FontSize="10"
                                    TextTrimming="CharacterEllipsis">
-                            <TextBlock.Effect>
-                                <DropShadowEffect Color="{DynamicResource Accent2Color}" BlurRadius="4" ShadowDepth="0" Opacity="0.35"/>
-                            </TextBlock.Effect>
-                        </TextBlock>
-                    </StackPanel>
+                                        <TextBlock.Effect>
+                                            <DropShadowEffect Color="{DynamicResource Accent2Color}" BlurRadius="4" ShadowDepth="0" Opacity="0.35"/>
+                                        </TextBlock.Effect>
+                                    </TextBlock>
+                                </StackPanel>
 
-                    <TextBlock Grid.Column="3" x:Name="MiniTime" Text="0:00"
+                                <TextBlock Grid.Column="3" x:Name="MiniTime" Text="0:00"
                                Foreground="#40FFFFFF" FontFamily="DM Sans" FontSize="10"
                                VerticalAlignment="Center" Margin="0,0,8,0"/>
 
-                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource GhostButton}" Width="24" Height="24"
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource GhostButton}" Width="24" Height="24"
                                 Click="Prev_Click" ToolTip="Назад">
-                            <Canvas Width="16" Height="16">
-                                <Polygon Points="13,2 6,8 13,14" Fill="#AAFFFFFF"/>
-                                <Rectangle Canvas.Left="2" Canvas.Top="2" Width="2" Height="12"
+                                        <Canvas Width="16" Height="16">
+                                            <Polygon Points="13,2 6,8 13,14" Fill="#AAFFFFFF"/>
+                                            <Rectangle Canvas.Left="2" Canvas.Top="2" Width="2" Height="12"
                                            Fill="#AAFFFFFF" RadiusX="1" RadiusY="1"/>
-                            </Canvas>
-                        </Button>
+                                        </Canvas>
+                                    </Button>
 
-                        <Button Style="{StaticResource MiniPlayButton}"
+                                    <Button Style="{StaticResource MiniPlayButton}"
                                 Click="PlayPause_Click" ToolTip="Воспроизвести / Пауза">
-                            <Canvas x:Name="MiniPlayIcon" Width="16" Height="16">
-                                <Polygon Points="4,2 14,8 4,14" Fill="White"/>
-                            </Canvas>
-                        </Button>
+                                        <Canvas x:Name="MiniPlayIcon" Width="16" Height="16">
+                                            <Polygon Points="4,2 14,8 4,14" Fill="White"/>
+                                        </Canvas>
+                                    </Button>
 
-                        <Button Style="{StaticResource GhostButton}" Width="24" Height="24"
+                                    <Button Style="{StaticResource GhostButton}" Width="24" Height="24"
                                 Click="Next_Click" ToolTip="Вперёд">
-                            <Canvas Width="16" Height="16">
-                                <Polygon Points="3,2 10,8 3,14" Fill="#AAFFFFFF"/>
-                                <Rectangle Canvas.Left="11" Canvas.Top="2" Width="2" Height="12"
+                                        <Canvas Width="16" Height="16">
+                                            <Polygon Points="3,2 10,8 3,14" Fill="#AAFFFFFF"/>
+                                            <Rectangle Canvas.Left="11" Canvas.Top="2" Width="2" Height="12"
                                            Fill="#AAFFFFFF" RadiusX="1" RadiusY="1"/>
-                            </Canvas>
-                        </Button>
-                    </StackPanel>
-                    <Border Width="18" Height="22" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
+                                        </Canvas>
+                                    </Button>
+                                </StackPanel>
+                                <Border Width="18" Height="22" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
 
-                    <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource GhostButton}" Width="22" Height="22"
+                                <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource GhostButton}" Width="22" Height="22"
                                 Visibility="Collapsed" Click="SideDockLeft_Click" ToolTip="прикрепить к левому краю">
-                            <Path Data="M4,4 L4,20 M8,8 L4,12 L8,16"
+                                        <Path Data="M4,4 L4,20 M8,8 L4,12 L8,16"
                                   Stroke="#50A89FFF" StrokeThickness="1.4"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
-                        </Button>
+                                    </Button>
 
-                        <Button Style="{StaticResource GhostButton}" Width="26" Height="22"
+                                    <Button Style="{StaticResource GhostButton}" Width="26" Height="22"
                                 Click="MiniMode_Click" ToolTip="Развернуть">
-                            <Viewbox Width="14" Height="12" Stretch="Uniform">
-                                <Path Data="M2,7 L10,1 L18,7 M2,13 L10,19 L18,13"
+                                        <Viewbox Width="14" Height="12" Stretch="Uniform">
+                                            <Path Data="M2,7 L10,1 L18,7 M2,13 L10,19 L18,13"
                                       Stroke="#80A89FFF" StrokeThickness="2"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       StrokeLineJoin="Round" Fill="Transparent"/>
-                            </Viewbox>
-                        </Button>
+                                        </Viewbox>
+                                    </Button>
 
-                        <Button Style="{StaticResource GhostButton}" Width="22" Height="22"
+                                    <Button Style="{StaticResource GhostButton}" Width="22" Height="22"
                                 Visibility="Collapsed" Click="SideDockRight_Click" ToolTip="прикрепить к правому краю">
-                            <Path Data="M18,4 L18,20 M14,8 L18,12 L14,16"
+                                        <Path Data="M18,4 L18,20 M14,8 L18,12 L14,16"
                                   Stroke="#50A89FFF" StrokeThickness="1.4"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
-                        </Button>
+                                    </Button>
 
-                        <Button Style="{StaticResource GhostButton}" Width="26" Height="22"
+                                    <Button Style="{StaticResource GhostButton}" Width="26" Height="22"
                                 Click="MiniClose_Click" ToolTip="Спрятать / Закрыть">
-                            <Viewbox Width="10" Height="10" Stretch="Uniform">
-                                <Path Data="M1,1 L9,9 M9,1 L1,9"
+                                        <Viewbox Width="10" Height="10" Stretch="Uniform">
+                                            <Path Data="M1,1 L9,9 M9,1 L1,9"
                                       Stroke="{DynamicResource Accent2Brush}" StrokeThickness="2"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Viewbox>
-                        </Button>
-                    </StackPanel>
-                    <Border Width="18" Height="22" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
+                                        </Viewbox>
+                                    </Button>
+                                </StackPanel>
+                                <Border Width="18" Height="22" Background="Transparent" MouseLeftButtonDown="MiniPlayer_DragMove"/>
 
-                    <Border Grid.Column="6" Width="8" Background="Transparent" Cursor="SizeWE"
+                                <Border Grid.Column="6" Width="8" Background="Transparent" Cursor="SizeWE"
                             MouseLeftButtonDown="MiniResizeGrip_MouseDown"
                             MouseMove="MiniResizeGrip_MouseMove"
                             MouseLeftButtonUp="MiniResizeGrip_MouseUp">
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <Rectangle Width="2" Height="2" Fill="#25FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
-                            <Rectangle Width="2" Height="2" Fill="#25FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
-                            <Rectangle Width="2" Height="2" Fill="#25FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <Rectangle Width="2" Height="2" Fill="#25FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
+                                        <Rectangle Width="2" Height="2" Fill="#25FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
+                                        <Rectangle Width="2" Height="2" Fill="#25FFFFFF" RadiusX="1" RadiusY="1" Margin="0,1"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
-                <Grid Grid.Row="1">
-                    <Border Background="#15FFFFFF" CornerRadius="0,0,26,26"/>
-                    <Border x:Name="MiniProgressBar" HorizontalAlignment="Left" CornerRadius="0,0,0,26" Width="0">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="{DynamicResource Accent1Color}" Offset="0"/>
-                                <GradientStop Color="{DynamicResource Accent2Color}" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
+                            <Grid Grid.Row="1">
+                                <Border Background="#15FFFFFF" CornerRadius="0,0,26,26"/>
+                                <Border x:Name="MiniProgressBar" HorizontalAlignment="Left" CornerRadius="0,0,0,26" Width="0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="{DynamicResource Accent1Color}" Offset="0"/>
+                                            <GradientStop Color="{DynamicResource Accent2Color}" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                        </Grid>
                     </Border>
-                </Grid>
+
                 </Grid>
             </Border>
-
-        </Grid>
-        </Border>
         </Border>
     </Grid>
 </Window>
