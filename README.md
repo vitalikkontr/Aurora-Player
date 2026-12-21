@@ -64,7 +64,7 @@
 > [!IMPORTANT]
 > Aurora Player использует **FFmpeg** для декодирования форматов, не поддерживаемых Windows из коробки. Без него часть треков не запустится.
 
-1. Скачайте сборку: [**ffmpeg-release-essentials.zip**](https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip)
+1. Скачайте сборку: [**ffmpeg-release-latest-win64-lgpl-9.1.zip**](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-win64-lgpl-9.1.zip)
 2. Распакуйте архив и откройте папку `bin/`.
 3. Скопируйте файл **`ffmpeg.exe`** в папку с установленным плеером (рядом с `AuroraPlayer.exe`).
 
